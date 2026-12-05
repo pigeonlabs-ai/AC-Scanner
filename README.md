@@ -1,3 +1,7 @@
+# Pigeon Labs web experience
+
+The Vercel site, Supabase schema, and scan worker are documented in [WEB.md](WEB.md). The original AC Scanner documentation follows.
+
 ```
 ╔════════════════════════════════════════════════════════════╗
 ║                                                            ║

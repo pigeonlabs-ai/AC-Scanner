@@ -277,6 +277,12 @@ check_dependencies() {
     exit 1
   fi
 
+  # The container image packages its own toolchain and cannot install Go tools
+  # at runtime. The worker opts out of the interactive version-upgrade prompt.
+  if [[ "${SKIP_VERSION_CHECK:-0}" == "1" ]]; then
+    return 0
+  fi
+
   # ── Minimum version checks ────────────────────────────────────────────────
   printf '%b\n' "${WHITE}Checking minimum versions...${NC}"
   echo ""
@@ -1012,6 +1018,15 @@ run_scan() {
   fi
   
   verbose "Subdomains saved to raw/subdomains.txt"
+  if [[ "${MAX_HOSTS:-0}" =~ ^[1-9][0-9]*$ ]]; then
+    local limited_hosts
+    limited_hosts=$(mktemp)
+    _register_tmp "$limited_hosts"
+    { echo "$domain"; grep -vxF "$domain" raw/subdomains.txt | sort -u || true; } \
+      | awk -v limit="$MAX_HOSTS" 'NR <= limit' > "$limited_hosts"
+    cp "$limited_hosts" raw/subdomains.txt
+    SUBDOMAIN_COUNT=$(count_lines raw/subdomains.txt)
+  fi
   progress_complete "Subdomains found" "$SUBDOMAIN_COUNT"
   
   # ════════════════════════════════════════════════════════════════════════════
@@ -1064,7 +1079,11 @@ run_scan() {
   if [[ $DNSX_EXIT -eq 0 ]] || [[ -s live/domains_resolved.jsonl ]]; then
     verbose "dnsx completed, processing results"
     if [[ -f live/domains_resolved.jsonl ]] && [[ -s live/domains_resolved.jsonl ]]; then
-      jq -r 'select(.status_code != "NXDOMAIN") | .host // empty' live/domains_resolved.jsonl 2>/dev/null | sort -u > live/domains.txt 2>/dev/null || true
+      if [[ "${PUBLIC_ONLY:-0}" == "1" ]]; then
+        python3 "$SCRIPT_DIR/public_dns.py" < live/domains_resolved.jsonl > live/domains.txt
+      else
+        jq -r 'select(.status_code != "NXDOMAIN") | .host // empty' live/domains_resolved.jsonl 2>/dev/null | sort -u > live/domains.txt 2>/dev/null || true
+      fi
       [[ -f live/domains.txt ]] || touch live/domains.txt
       verbose "Extracted unique hosts from dnsx JSON output"
     else

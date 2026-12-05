@@ -35,6 +35,7 @@ import json
 import sys
 import re
 import os
+import ipaddress
 import time
 from datetime import datetime, timezone
 
@@ -142,6 +143,8 @@ def dig_a(hostname):
     for line in output.splitlines():
         line = line.strip()
         if re.match(r"^\d+\.\d+\.\d+\.\d+$", line):
+            if os.environ.get("PUBLIC_ONLY") == "1" and not ipaddress.ip_address(line).is_global:
+                continue
             return line
     return None
 
@@ -156,6 +159,8 @@ def try_resolve_real_ip(host):
 
     Returns a deduplicated list of candidate IPs (may be empty).
     """
+    if os.environ.get("PUBLIC_ONLY") == "1":
+        return []
     ips = []
 
     # Method 1 — common subdomains that bypass CDN

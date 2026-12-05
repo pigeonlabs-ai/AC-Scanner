@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f3">
+  <title>PQC Readiness Scan | Pigeon Labs</title>
+  <meta name="description" content="See the post-quantum readiness of your public web and SSH services. A free scan from Pigeon Labs.">
+  <link rel="icon" href="/pigeon-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Pigeon Labs home"><img src="/pigeon-full.svg" alt="Pigeon Labs"></a>
+    <span class="topbar-tag">PQC / READINESS SCANNER</span>
+    <a class="topbar-link" href="https://pigeonlabs.ai/" target="_blank" rel="noopener noreferrer">PIGEON LABS <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero" id="start">
+      <div class="hero-inner">
+        <div class="eyebrow"><span class="pulse"></span> THE QUANTUM CLOCK IS TICKING</div>
+        <h1>IS YOUR<br><em>ENCRYPTION</em><br>READY?</h1>
+        <p class="hero-copy">Find out what your public cryptography says about your post-quantum future.</p>
+        <form id="scan-form" class="scan-form">
+          <label for="target">YOUR APPLICATION DOMAIN</label>
+          <div class="input-row"><input id="target" name="target" type="text" inputmode="url" autocomplete="url" placeholder="yourcompany.com" required><button type="submit">SCAN MY DOMAIN <span aria-hidden="true">↗</span></button></div>
+          <p id="form-message" class="form-message" role="status">Enter a domain or URL. We scan its public web and SSH services.</p>
+        </form>
+      </div>
+      <div class="hero-foot"><span>BUILT ON AC SCANNER</span><span>SCROLL TO EXPLORE <span aria-hidden="true">↓</span></span></div>
+    </section>
+
+    <section class="prelude" id="prelude">
+      <p class="section-kicker">THE QUESTION ISN’T IF. IT’S WHEN.</p>
+      <h2>TODAY’S ENCRYPTION<br>HAS AN <span>EXPIRATION DATE.</span></h2>
+      <p>Our scanner maps publicly visible TLS and SSH services, identifies their cryptography, and shows where the quantum migration starts.</p>
+      <div class="prelude-grid"><div><strong>01</strong><span>Discover exposed services</span></div><div><strong>02</strong><span>Inspect cryptography</span></div><div><strong>03</strong><span>Prioritize the shift</span></div></div>
+    </section>
+
+    <section class="waiting hidden" id="waiting" aria-live="polite">
+      <div class="waiting-ring" aria-hidden="true"></div>
+      <p class="section-kicker">SCAN IN PROGRESS</p>
+      <h2>WE’RE LOOKING<br><span>UNDER THE HOOD.</span></h2>
+      <p id="waiting-copy">Discovering services and checking cryptographic posture.</p>
+      <p class="waiting-note">Full discovery can take several minutes. Keep this tab open, or save its URL to return later.</p>
+    </section>
+
+    <div id="results" class="results hidden">
+      <div class="results-rail"><span id="rail-target"></span><span>YOUR PQC STORY</span></div>
+      <section class="story story-score" id="score-section">
+        <div class="story-inner">
+          <p class="section-kicker">YOUR READINESS SCORE</p>
+          <div class="score-line"><strong id="score">—</strong><span>/ 100</span></div>
+          <h2 id="score-title">THE WORK STARTS HERE.</h2>
+          <p id="score-copy" class="story-copy"></p>
+          <div class="story-bottom"><span>01 / 05</span><span>KEEP SCROLLING ↓</span></div>
+        </div>
+      </section>
+
+      <section class="story story-https" id="https-section">
+        <div class="story-inner">
+          <p class="section-kicker">HTTPS SECURITY POSTURE</p>
+          <div class="story-figure" id="https-figure">—</div>
+          <h2 id="https-title">WEB ENCRYPTION.</h2>
+          <p id="https-copy" class="story-copy"></p>
+          <div class="story-bottom"><span>02 / 05</span><span>KEEP SCROLLING ↓</span></div>
+        </div>
+      </section>
+
+      <section class="story story-ssh" id="ssh-section">
+        <div class="story-inner">
+          <p class="section-kicker">SSH SECURITY POSTURE</p>
+          <div class="story-figure" id="ssh-figure">—</div>
+          <h2 id="ssh-title">THE BACK DOOR MATTERS.</h2>
+          <p id="ssh-copy" class="story-copy"></p>
+          <div class="story-bottom"><span>03 / 05</span><span>KEEP SCROLLING ↓</span></div>
+        </div>
+      </section>
+
+      <section class="story story-surface" id="surface-section">
+        <div class="story-inner">
+          <p class="section-kicker">YOUR VISIBLE ATTACK SURFACE</p>
+          <div class="story-figure" id="surface-figure">—</div>
+          <h2 id="surface-title">SERVICES OBSERVED.</h2>
+          <p id="surface-copy" class="story-copy"></p>
+          <div class="story-bottom"><span>04 / 05</span><span>KEEP SCROLLING ↓</span></div>
+        </div>
+      </section>
+
+      <section class="story story-next" id="next-section">
+        <div class="story-inner">
+          <p class="section-kicker">WHAT HAPPENS NEXT</p>
+          <h2>KNOW YOUR GAP.<br><span>CLOSE YOUR GAP.</span></h2>
+          <p id="next-copy" class="story-copy"></p>
+          <div id="issue-list" class="issue-list"></div>
+          <div class="story-bottom"><span>05 / 05</span><span>YOUR NEXT MOVE ↓</span></div>
+        </div>
+      </section>
+
+      <section class="cta" id="contact">
+        <p class="section-kicker">LET’S GET YOU READY</p>
+        <h2>DON’T FACE THE<br><span>QUANTUM SHIFT</span><br>ALONE.</h2>
+        <p>Want a human to walk through the findings and help you plan the migration? Leave your email and we’ll reach out.</p>
+        <form id="lead-form" class="lead-form"><label for="email">WORK EMAIL</label><div class="input-row"><input id="email" type="email" name="email" placeholder="you@company.com" autocomplete="email" required><button type="submit">GET HELP <span aria-hidden="true">↗</span></button></div><input class="honeypot" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p id="lead-message" role="status"></p></form>
+        <a class="restart" href="/">SCAN ANOTHER DOMAIN</a>
+      </section>
+    </div>
+  </main>
+  <footer><span>© 2026 PIGEON LABS</span><span>PUBLIC EXPOSURE ASSESSMENT · NOT A COMPLETE SECURITY AUDIT</span><a href="https://github.com/pigeonlabs-ai/AC-Scanner">SOURCE CODE</a><a href="https://pigeonlabs.ai/">PIGEONLABS.AI</a></footer>
+</body>
+</html>

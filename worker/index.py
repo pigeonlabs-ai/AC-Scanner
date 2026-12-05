@@ -1,0 +1,128 @@
+"""Poll Supabase for queued scans and run the original AC Scanner outside Vercel."""
+import json
+import os
+from pathlib import Path
+import ipaddress
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+ROOT = Path(__file__).resolve().parent.parent
+DB_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
+DB_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+TIMEOUT = int(os.environ.get("SCAN_TIMEOUT_MS", "600000")) / 1000
+
+
+def db(path, method="GET", payload=None, prefer=None):
+    headers = {"apikey": DB_KEY, "Authorization": f"Bearer {DB_KEY}", "Content-Type": "application/json"}
+    if prefer:
+        headers["Prefer"] = prefer
+    body = None if payload is None else json.dumps(payload).encode()
+    request = urllib.request.Request(f"{DB_URL}/rest/v1/{path}", data=body, method=method, headers=headers)
+    with urllib.request.urlopen(request, timeout=20) as response:
+        raw = response.read()
+        return json.loads(raw) if raw else None
+
+
+def summarize(cbom, stats):
+    assets = cbom.get("assets") or []
+    https = [a for a in assets if a.get("tls_enabled") and not a.get("ssh_banner")]
+    ssh = [a for a in assets if a.get("ssh_banner") or a.get("ssh_version")]
+    hybrid = [a for a in https if (a.get("key_exchange") or {}).get("pqc_hybrid")]
+    components = (cbom.get("scoring") or {}).get("components") or {}
+    issues = []
+    for a in https:
+        host = (a.get("asset") or {}).get("host") or a.get("_host")
+        if not (a.get("key_exchange") or {}).get("pqc_hybrid"):
+            issues.append({"title": "Classical TLS key exchange", "detail": f"{host} has no observed hybrid PQC key exchange."})
+        cert = a.get("certificate") or {}
+        if cert.get("has_issues"):
+            issues.append({"title": "Certificate needs attention", "detail": f"{host} has a certificate issue."})
+    if ssh and not any((a.get("key_exchange") or {}).get("pqc_safe_count", 0) > 0 for a in ssh):
+        issues.append({"title": "SSH migration opportunity", "detail": "No observed SSH endpoint uses PQC-safe key exchange."})
+    if not assets:
+        issues.append({"title": "No services observed", "detail": "The scanner could not assess exposed services for this target."})
+    return {
+        "score": components.get("pqc", {}).get("score") if https or ssh else None,
+        "security_score": (cbom.get("scoring") or {}).get("health_score") if https or ssh else None,
+        "https": {"count": len(https), "hybrid": len(hybrid), "score": components.get("tls", {}).get("score")},
+        "ssh": {"count": len(ssh), "score": components.get("ssh", {}).get("score")},
+        "certificates": {"score": components.get("cert", {}).get("score")},
+        "assets": len(assets),
+        "subdomains": (stats.get("statistics") or {}).get("subdomains", 0),
+        "issues": issues[:8],
+        "method": "AC Scanner web and SSH discovery; PQC readiness is the scanner's 70% key exchange / 30% signature score.",
+        "generated_at": cbom.get("generated_at")
+    }
+
+
+def validate_target(target):
+    if not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?", target) or "." not in target:
+        raise ValueError("Invalid scan target")
+    addresses = socket.getaddrinfo(target, None, type=socket.SOCK_STREAM)
+    if not addresses or any(not ipaddress.ip_address(item[4][0]).is_global for item in addresses):
+        raise ValueError("Target does not resolve exclusively to public addresses")
+
+
+def run_scan(row):
+    target = row["target"]
+    validate_target(target)
+    with tempfile.TemporaryDirectory(prefix="pqc-scan-") as directory:
+        work = Path(directory)
+        for name in ("scan.sh", "openssl_scanner.py", "ssh_scanner.py", "pqc_cbom.py", "public_dns.py"):
+            shutil.copy2(ROOT / name if name != "public_dns.py" else ROOT / "worker" / name, work / name)
+        command = ["bash", str(work / "scan.sh"), target, "--web", "--ssh"]
+        child_env = {key: value for key, value in os.environ.items() if not key.startswith("SUPABASE_")}
+        env = {**child_env, "PUBLIC_ONLY": "1", "MAX_HOSTS": "100", "SKIP_VERSION_CHECK": "1", "SCRIPT_DIR": str(work)}
+        process = subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, start_new_session=True, text=True)
+        try:
+            output, _ = process.communicate(timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.communicate()
+            raise RuntimeError("Scan exceeded its time limit")
+        print(f"scan {row['id']} exit={process.returncode} tail={output[-1000:]}", flush=True)
+        if process.returncode:
+            raise RuntimeError("Scanner failed; check worker logs")
+        candidates = list((work / target).glob("*/cbom/crypto-bom.json"))
+        if not candidates:
+            raise RuntimeError("Scanner produced no CBOM")
+        cbom_path = max(candidates, key=lambda p: p.stat().st_mtime)
+        cbom = json.loads(cbom_path.read_text())
+        stats_path = cbom_path.parent.parent / "reports" / "scan_stats.json"
+        stats = json.loads(stats_path.read_text()) if stats_path.exists() else {}
+        return summarize(cbom, stats), cbom, stats
+
+
+def main():
+    if not DB_URL or not DB_KEY:
+        raise SystemExit("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")
+    while True:
+        try:
+            rows = db("rpc/claim_scan", "POST", {}) or []
+            if not rows:
+                time.sleep(5)
+                continue
+            row = rows[0]
+            try:
+                report, cbom, stats = run_scan(row)
+                db(f"scans?id=eq.{row['id']}", "PATCH", {"status": "completed", "report": report,
+                    "raw_cbom": cbom, "raw_stats": stats,
+                    "finished_at": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})
+            except Exception as error:
+                print(f"scan {row['id']} failed: {error}", flush=True)
+                db(f"scans?id=eq.{row['id']}", "PATCH", {"status": "failed", "error": str(error)[:300], "finished_at": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})
+        except Exception as error:
+            print(f"worker error: {error}", flush=True)
+            time.sleep(10)
+
+
+if __name__ == "__main__":
+    main()
