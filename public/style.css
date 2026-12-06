@@ -17,7 +17,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; background: var(--soft); }
-main, footer { margin-inline: var(--page-gutter); }
+main { margin-inline: var(--page-gutter); }
 button, input { font: inherit; }
 button { cursor: pointer; touch-action: manipulation; transition: transform 140ms var(--ease-out), background-color 180ms ease, color 180ms ease; }
 button:active:not(:disabled) { transform: scale(.985); }
@@ -31,7 +31,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .topbar { height: 48px; margin: var(--page-gutter) var(--page-gutter) 0; border-bottom: 2px solid #090909; border-radius: 16px 16px 0 0; background: rgba(255,255,255,.9); box-shadow: 0 6px 0 #090909; position: relative; z-index: 3; }
 .topbar-inner { width: 100%; max-width: 1280px; height: 100%; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { font: 700 1rem/1 Inter, Arial, sans-serif; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
-.section-kicker, .story-bottom, .results-rail, footer, .scan-form label, .lead-form label, .restart { font-size: .875rem; font-weight: 800; letter-spacing: .1em; }
+.section-kicker, .story-bottom, .results-rail, .scan-form label, .lead-form label, .restart { font-size: .875rem; font-weight: 800; letter-spacing: .1em; }
 .email-button { display: inline-flex; justify-content: center; align-items: center; min-height: 34px; padding: .4rem .75rem; border: 2px solid #090909; border-radius: 8px; background: #090909; color: var(--paper); box-shadow: 4px 4px 0 #ef4444; font: 600 .75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-decoration: none; white-space: nowrap; transition: transform 160ms ease, box-shadow 160ms ease; }
 .email-button:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #ef4444; }
 .email-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
@@ -116,8 +116,6 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .privacy-note { color: #d2d2d2; font-size: .875rem; line-height: 1.4; margin: 12px 0 0; }
 .honeypot { position: absolute; left: -9999px; }
 .restart { margin-top: 35px; text-underline-offset: 5px; width: max-content; }
-footer { background: var(--ink); color: #d2d2d2; border-top: 1px solid #777; padding: 24px clamp(22px, 4vw, 72px); display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); }
 
 @media (max-width: 700px) {
   :root { --page-gutter: 8px; }
@@ -142,7 +140,6 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; color: v
   .results-rail span:first-child { max-width: 51%; }
   .story-bottom, .demo-banner { font-size: .75rem; }
   .demo-banner { line-height: 1.3; }
-  footer { font-size: .75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
