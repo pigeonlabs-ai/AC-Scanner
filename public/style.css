@@ -27,20 +27,16 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 
 .skip-link { position: absolute; left: 18px; top: -100px; z-index: 20; padding: 12px 16px; background: var(--paper); color: var(--ink); font-weight: 800; }
 .skip-link:focus { top: 15px; }
-.topbar { height: 112px; margin: var(--page-gutter) var(--page-gutter) 0; border-bottom: 16px solid var(--ink); border-radius: 25px 25px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 clamp(22px, 5vw, 150px); background: var(--paper); position: relative; z-index: 3; }
-.brand { font: 800 clamp(1.35rem, 2vw, 2rem)/1 Inter, Arial, sans-serif; letter-spacing: -.04em; text-decoration: none; white-space: nowrap; }
+.topbar { height: 48px; margin: var(--page-gutter) var(--page-gutter) 0; border-bottom: 2px solid #090909; border-radius: 16px 16px 0 0; background: rgba(255,255,255,.9); box-shadow: 0 6px 0 #090909; position: relative; z-index: 3; }
+.topbar-inner { width: 100%; max-width: 1280px; height: 100%; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.brand { font: 700 1rem/1 Inter, Arial, sans-serif; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
 .section-kicker, .story-bottom, .results-rail, footer, .scan-form label, .lead-form label, .restart { font-size: .875rem; font-weight: 800; letter-spacing: .1em; }
-.nav-links { display: flex; align-items: center; gap: clamp(17px, 1.8vw, 46px); }
-.nav-links a, .nav-menu { font: 500 clamp(.9rem, 1.25vw, 1.5rem)/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .01em; text-decoration: none; white-space: nowrap; }
-.nav-links a:not(.email-button) { min-height: 44px; display: inline-flex; align-items: center; }
-.nav-links a:not(.email-button):hover, .nav-menu-panel a:not(.email-button):hover { text-decoration: underline; text-underline-offset: 6px; }
-.email-button { display: inline-flex; justify-content: center; align-items: center; min-height: 62px; padding: 13px 25px; border-radius: 16px; background: var(--ink); color: var(--paper); box-shadow: 8px 8px 0 #e73443; font-weight: 800 !important; transition: transform 160ms ease, box-shadow 160ms ease; }
-.email-button:hover { transform: translate(3px, 3px); box-shadow: 5px 5px 0 #e73443; }
+.email-button { display: inline-flex; justify-content: center; align-items: center; min-height: 34px; padding: .4rem .75rem; border: 2px solid #090909; border-radius: 8px; background: #090909; color: var(--paper); box-shadow: 4px 4px 0 #ef4444; font: 600 .75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-decoration: none; white-space: nowrap; transition: transform 160ms ease, box-shadow 160ms ease; }
+.email-button:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #ef4444; }
 .email-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
-.nav-menu { display: none; }
 .demo-banner { max-width: 790px; border-top: 1px solid #777; border-bottom: 1px solid #777; color: var(--paper); padding: 14px 0; margin: 0 0 26px; font-size: .875rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 
-.hero { min-height: calc(100svh - 126px); display: grid; place-items: center; padding: 40px clamp(22px, 4vw, 72px); background: var(--paper); overflow: hidden; border-bottom: 1px solid var(--rule); }
+.hero { min-height: calc(100svh - 62px); display: grid; place-items: center; padding: 40px clamp(22px, 4vw, 72px); background: var(--paper); overflow: hidden; border-bottom: 1px solid var(--rule); }
 .hero-inner { width: 100%; text-align: center; }
 .hero h1, .prelude h2, .waiting h2, .story h2, .cta h2 { font-family: Inter, Arial, sans-serif; font-weight: 900; letter-spacing: -.085em; line-height: .88; margin: 0; text-transform: uppercase; }
 .hero h1 { font-size: clamp(4.3rem, 7.5vw, 12rem); line-height: .95; letter-spacing: -.065em; text-wrap: balance; }
@@ -117,20 +113,10 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 footer { background: var(--ink); color: #d2d2d2; border-top: 1px solid #777; padding: 24px clamp(22px, 4vw, 72px); display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); }
 
-@media (max-width: 900px) {
-  .nav-links { display: none; }
-  .nav-menu { display: block; }
-  .nav-menu summary { display: flex; align-items: center; min-height: 44px; padding: 8px 13px; border: 2px solid var(--ink); border-radius: 9px; cursor: pointer; list-style: none; }
-  .nav-menu summary::-webkit-details-marker { display: none; }
-  .nav-menu-panel { position: absolute; right: 0; top: 100%; width: min(320px, calc(100vw - 2 * var(--page-gutter))); display: flex; flex-direction: column; padding: 14px 20px 22px; border: 2px solid var(--ink); background: var(--paper); box-shadow: 6px 6px 0 var(--ink); }
-  .nav-menu-panel a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
-  .nav-menu-panel .email-button { margin: 14px 8px 8px 0; min-height: 56px; }
-}
-
 @media (max-width: 700px) {
   :root { --page-gutter: 8px; }
-  .topbar { height: 78px; border-bottom-width: 10px; border-radius: 18px 18px 0 0; }
-  .hero { min-height: calc(100svh - 86px); }
+  .topbar-inner { padding: 0 16px; }
+  .hero { min-height: calc(100svh - 56px); }
   .hero h1 { font-size: clamp(2.2rem, 9vw, 4.8rem); }
   .input-row { flex-direction: column; }
   .input-row button { text-align: left; min-height: 60px; }
