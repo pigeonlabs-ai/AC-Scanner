@@ -41,14 +41,24 @@
     </section>
 
     <div id="results" class="results hidden">
-      <div class="results-rail"><span id="rail-target"></span><span id="rail-progress">01 / 07 · SCORE</span></div>
+      <div class="results-rail"><span id="rail-target"></span><span id="rail-progress">01 / 08 · OVERALL</span></div>
       <section class="story story-score" id="score-section">
         <div class="story-inner">
-          <p class="section-kicker">OBSERVED PQC KEY EXCHANGE</p>
+          <p class="section-kicker">OVERALL PUBLIC SECURITY SCORE</p>
           <div class="score-line"><strong id="score">N/A</strong><span>/ 100</span></div>
-          <h2 id="score-title" tabindex="-1">READINESS RESULT.</h2>
+          <h2 id="score-title" tabindex="-1">YOUR SCAN RESULT.</h2>
           <p id="score-copy" class="story-copy"></p>
-          <div class="story-bottom"><span>01 / 07</span><span>NEXT: HTTPS ↓</span></div>
+          <div class="story-bottom"><span>01 / 08</span><span>NEXT: PQC ↓</span></div>
+        </div>
+      </section>
+
+      <section class="story story-kex" id="kex-section">
+        <div class="story-inner">
+          <p class="section-kicker">OBSERVED PQC KEY EXCHANGE</p>
+          <div class="score-line"><strong id="kex-score">N/A</strong><span>/ 100</span></div>
+          <h2 id="kex-title">KEY EXCHANGE RESULT.</h2>
+          <p id="kex-copy" class="story-copy"></p>
+          <div class="story-bottom"><span>02 / 08</span><span>NEXT: HTTPS ↓</span></div>
         </div>
       </section>
 
@@ -58,7 +68,7 @@
           <div class="story-figure" id="https-figure">N/A</div>
           <h2 id="https-title">WEB ENCRYPTION.</h2>
           <p id="https-copy" class="story-copy"></p>
-          <div class="story-bottom"><span>02 / 07</span><span>NEXT: SSH ↓</span></div>
+          <div class="story-bottom"><span>03 / 08</span><span>NEXT: SSH ↓</span></div>
         </div>
       </section>
 
@@ -68,7 +78,7 @@
           <div class="story-figure" id="ssh-figure">N/A</div>
           <h2 id="ssh-title">REMOTE ACCESS EXPOSED.</h2>
           <p id="ssh-copy" class="story-copy"></p>
-          <div class="story-bottom"><span>03 / 07</span><span>NEXT: SURFACE ↓</span></div>
+          <div class="story-bottom"><span>04 / 08</span><span>NEXT: SURFACE ↓</span></div>
         </div>
       </section>
 
@@ -78,7 +88,7 @@
           <div class="story-figure" id="surface-figure">N/A</div>
           <h2 id="surface-title">SERVICES OBSERVED.</h2>
           <p id="surface-copy" class="story-copy"></p>
-          <div class="story-bottom"><span>04 / 07</span><span>NEXT: HOSTS ↓</span></div>
+          <div class="story-bottom"><span>05 / 08</span><span>NEXT: HOSTS ↓</span></div>
         </div>
       </section>
 
@@ -88,7 +98,7 @@
           <div class="playlist-heading"><h2>HOSTS WE<br>CHECKED.</h2><strong id="host-count">00</strong></div>
           <p class="story-copy playlist-copy">One domain can lead to many public hosts. Here is what the scan observed on each one.</p>
           <ol id="host-list" class="host-list" aria-label="Discovered hosts and their PQC results"></ol>
-          <div class="story-bottom"><span>05 / 07</span><span>NEXT: PORTS ↓</span></div>
+          <div class="story-bottom"><span>06 / 08</span><span>NEXT: PORTS ↓</span></div>
         </div>
       </section>
 
@@ -99,7 +109,7 @@
           <p id="port-copy" class="story-copy"></p>
           <div id="port-list" class="port-list" aria-label="Ports selected for this scan"></div>
           <p class="scope-note">A missing response does not prove a port is closed. Other ports and private services are outside this scan.</p>
-          <div class="story-bottom"><span>06 / 07</span><span>NEXT: FINDINGS ↓</span></div>
+          <div class="story-bottom"><span>07 / 08</span><span>NEXT: FINDINGS ↓</span></div>
         </div>
       </section>
 
@@ -109,7 +119,7 @@
           <h2>WHAT TO CHANGE<br><span>FIRST.</span></h2>
           <p id="next-copy" class="story-copy"></p>
           <div id="issue-list" class="issue-list"></div>
-          <div class="story-bottom"><span>07 / 07</span><span>NEXT: CONTACT ↓</span></div>
+          <div class="story-bottom"><span>08 / 08</span><span>NEXT: CONTACT ↓</span></div>
         </div>
       </section>
 

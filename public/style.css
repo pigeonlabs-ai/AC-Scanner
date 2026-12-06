@@ -85,8 +85,11 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .score-line { display: flex; align-items: baseline; gap: 20px; }
 .score-line strong { font: 900 clamp(10rem, 33vw, 38rem)/.82 Inter, Arial, sans-serif; letter-spacing: -.105em; font-variant-numeric: tabular-nums; }
 .score-line span { font-size: clamp(1.2rem, 3vw, 3rem); font-weight: 900; }
-.story-score { background: var(--paper); color: var(--ink); }
+.story-score { background: var(--ink); color: var(--paper); }
 .story-score h2 { margin-top: 22px; }
+#score-title:focus { outline: none; }
+.story-kex { background: var(--paper); color: var(--ink); }
+.story-kex h2 { margin-top: 22px; }
 .story-https { background: var(--ink); color: var(--paper); }
 .story-ssh { background: var(--soft); color: var(--ink); }
 .story-surface { background: var(--ink); color: var(--paper); }

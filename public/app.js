@@ -136,13 +136,18 @@ async function poll() {
 
 function render(data) {
   const r = data.report || {};
-  const score = r.score;
+  const score = r.security_score;
+  const kexScore = r.score;
   setText('rail-target', `${data.target.toUpperCase()}${demoMode ? ' · SAMPLE' : ''}`);
   document.title = `${data.target} PQC Readiness${demoMode ? ' Sample' : ''} | Pigeon Labs`;
   setText('score', score == null ? 'N/A' : String(score));
-  document.querySelector('.score-line span').classList.toggle('hidden', score == null);
-  setText('score-title', score == null ? 'NO SCORE AVAILABLE.' : score === 100 ? 'PQC KEY EXCHANGE ON ALL.' : score > 0 ? 'PARTIAL PQC ADOPTION.' : 'NO PQC KEY EXCHANGE OBSERVED.');
-  setText('score-copy', score == null ? 'No TLS or SSH service yielded assessable cryptography. An unanswered port is not a passing result.' : `${r.score_safe ?? 0} of ${r.score_assessed ?? 0} assessed HTTPS and SSH endpoints showed PQC safe key exchange. Services with no result do not lower this score. Digital signatures and private systems are not included.`);
+  document.querySelector('.story-score .score-line span').classList.toggle('hidden', score == null);
+  setText('score-title', score == null ? 'NO SCORE AVAILABLE.' : score >= 80 ? 'STRONG PUBLIC POSTURE.' : score >= 50 ? 'MIGRATION WORK AHEAD.' : 'PUBLIC POSTURE NEEDS WORK.');
+  setText('score-copy', score == null ? 'No TLS or SSH service yielded enough data for an overall score.' : 'The original scanner combines TLS, certificate health, PQC key exchange, and SSH security where observed. This public security score does not mean the whole application is PQC ready.');
+  setText('kex-score', kexScore == null ? 'N/A' : String(kexScore));
+  document.querySelector('.story-kex .score-line span').classList.toggle('hidden', kexScore == null);
+  setText('kex-title', kexScore == null ? 'NO RESULT AVAILABLE.' : kexScore === 100 ? 'PQC KEY EXCHANGE ON ALL.' : kexScore > 0 ? 'PARTIAL PQC ADOPTION.' : 'NO PQC KEY EXCHANGE OBSERVED.');
+  setText('kex-copy', kexScore == null ? 'No TLS or SSH service yielded assessable cryptography. An unanswered port is not a passing result.' : `${r.score_safe ?? 0} of ${r.score_assessed ?? 0} assessed HTTPS and SSH endpoints showed PQC safe key exchange. Services with no result do not lower this score. Digital signatures and private systems are not included.`);
   const web = r.https || {};
   setText('https-figure', web.count ? `${web.hybrid}/${web.count}` : 'N/A');
   setText('https-title', web.count ? (web.hybrid ? 'HYBRID HTTPS FOUND.' : 'NO HYBRID HTTPS OBSERVED.') : 'NO HTTPS OBSERVED.');
@@ -241,13 +246,14 @@ lead.addEventListener('submit', async event => {
 });
 
 const progress = {
-  'score-section': '01 / 07 · SCORE',
-  'https-section': '02 / 07 · HTTPS',
-  'ssh-section': '03 / 07 · SSH',
-  'surface-section': '04 / 07 · SURFACE',
-  'hosts-section': '05 / 07 · HOSTS',
-  'ports-section': '06 / 07 · PORTS',
-  'next-section': '07 / 07 · FINDINGS',
+  'score-section': '01 / 08 · OVERALL',
+  'kex-section': '02 / 08 · PQC',
+  'https-section': '03 / 08 · HTTPS',
+  'ssh-section': '04 / 08 · SSH',
+  'surface-section': '05 / 08 · SURFACE',
+  'hosts-section': '06 / 08 · HOSTS',
+  'ports-section': '07 / 08 · PORTS',
+  'next-section': '08 / 08 · FINDINGS',
   contact: 'NEXT STEP · CONTACT'
 };
 const observer = new IntersectionObserver(entries => {
