@@ -10,7 +10,7 @@
   --page-gutter: 14px;
   font-family: 'DM Sans', Arial, sans-serif;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--soft);
   font-synthesis: none;
   scroll-behavior: smooth;
 }
