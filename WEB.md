@@ -23,6 +23,6 @@ The worker processes one scan at a time per replica. Jobs that remain running fo
 
 ## Local checks
 
-`npm run check` validates JavaScript and Python syntax. `npm test` checks target validation, DNS filtering, and normalization of the repository's sample CBOM. The static site can be previewed with `python3 -m http.server 4173 --directory public`; API and scan flow require Supabase and a running worker.
+`npm run check` validates JavaScript and Python syntax. `npm test` checks target validation, DNS filtering, and normalization of the repository's sample CBOM. Run `npm run dev` for a clearly labeled local demo at `http://localhost:4173/?demo=1`; it walks through bundled sample results without scanning a target or saving email. For the real API locally, use `npm run dev:vercel` with Supabase configured and the worker running.
 
 The original scanner is AGPL-3.0 licensed. Keep its license and source attribution when distributing or hosting this derivative service.

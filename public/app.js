@@ -1,12 +1,22 @@
 const $ = id => document.getElementById(id);
 const form = $('scan-form');
 const lead = $('lead-form');
+const demoMode = new URLSearchParams(location.search).get('demo') === '1';
 let currentScanId = null;
 let polling = false;
 
 function setText(id, value) { $(id).textContent = value; }
 function show(id) { $(id).classList.remove('hidden'); }
 function hide(id) { $(id).classList.add('hidden'); }
+
+if (demoMode) {
+  show('demo-banner');
+  $('target').value = 'qubitac.com';
+  $('target').readOnly = true;
+  form.querySelector('label').textContent = 'SAMPLE DOMAIN';
+  form.querySelector('button').textContent = 'VIEW SAMPLE SCAN';
+  setText('form-message', 'Previewing the bundled qubitac.com sample. No network scan will run.');
+}
 
 async function api(path, options) {
   const response = await fetch(path, options);
@@ -23,7 +33,7 @@ form.addEventListener('submit', async event => {
   try {
     const data = await api('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: $('target').value }) });
     currentScanId = data.id;
-    history.replaceState({}, '', `/?scan=${encodeURIComponent(data.id)}`);
+    history.replaceState({}, '', `/?${demoMode ? 'demo=1&' : ''}scan=${encodeURIComponent(data.id)}`);
     show('waiting');
     $('waiting').scrollIntoView({ behavior: 'smooth' });
     poll();
@@ -94,6 +104,10 @@ function render(data) {
 lead.addEventListener('submit', async event => {
   event.preventDefault();
   if (!currentScanId) return;
+  if (demoMode) {
+    setText('lead-message', 'Demo only. No email was sent or saved.');
+    return;
+  }
   const button = lead.querySelector('button');
   button.disabled = true;
   setText('lead-message', 'Sending…');
