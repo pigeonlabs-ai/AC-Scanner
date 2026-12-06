@@ -1,11 +1,11 @@
 {
-  "target": "qubitac.com",
+  "target": "google.com",
   "report": {
     "readiness_score": 0,
     "score": 0,
     "score_safe": 0,
     "score_assessed": 2,
-    "security_score": 61,
+    "security_score": null,
     "https": {
       "count": 2,
       "assessed": 2,
@@ -25,7 +25,7 @@
     "subdomains": 2,
     "hosts": [
       {
-        "host": "qubitac.com",
+        "host": "google.com",
         "resolved": true,
         "services": 2,
         "assessed": 1,
@@ -33,7 +33,7 @@
         "score": 0
       },
       {
-        "host": "www.qubitac.com",
+        "host": "www.google.com",
         "resolved": true,
         "services": 2,
         "assessed": 1,
@@ -81,15 +81,16 @@
     "issues": [
       {
         "title": "Classical TLS key exchange",
-        "detail": "qubitac.com has no observed hybrid PQC key exchange."
+        "detail": "google.com has no observed hybrid PQC key exchange."
       },
       {
         "title": "Classical TLS key exchange",
-        "detail": "www.qubitac.com has no observed hybrid PQC key exchange."
+        "detail": "www.google.com has no observed hybrid PQC key exchange."
       }
     ],
     "method": "Observed public PQC key exchange score: assessed HTTPS and SSH endpoints with PQC safe key exchange divided by all assessed HTTPS and SSH endpoints. Classical TLS and certificate health earn no PQC credit. Unassessed services, digital signatures, and private systems are outside the score.",
-    "generated_at": "2026-03-17T21:58:49.314729+00:00"
+    "generated_at": null
   },
-  "sample": true
+  "sample": true,
+  "illustrative": true
 }

@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 """
-QubitAC SSH Scanner
+Pigeon Labs SSH Scanner
 Standalone SSH security scanner with Post-Quantum Cryptography assessment.
 
 Replaces the SSH scanning logic embedded inside scan.sh.
@@ -831,8 +831,8 @@ def analyze_single_host(host, port):
 
 def print_usage():
     print("""
-QubitAC SSH Scanner — Standalone PQC SSH Assessment Tool
-https://qubitac.com
+Pigeon Labs SSH Scanner
+https://pigeonlabs.ai
 
 Usage:
   python3 ssh_scanner.py scan <hosts.txt> <output.jsonl>

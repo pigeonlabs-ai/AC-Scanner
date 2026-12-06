@@ -168,7 +168,7 @@ def probe_http(host, port):
         opener = urllib.request.build_opener(NoRedirect)
         req = urllib.request.Request(
             url,
-            headers={'User-Agent': 'Mozilla/5.0 QubitAC-Scanner'},
+            headers={'User-Agent': 'PigeonLabs-PQC-Scanner/1.0'},
         )
 
         with opener.open(req, timeout=SCAN_TIMEOUT) as resp:

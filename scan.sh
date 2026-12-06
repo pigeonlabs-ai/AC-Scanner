@@ -17,8 +17,7 @@
 set -euo pipefail
 
 # =============================================================================
-# QubitAC - PQC Crypto-BOM Scanner
-# https://qubitac.com
+# Pigeon Labs PQC Scanner
 # =============================================================================
 VERSION=1.0.1
 # Temp file registry for cleanup on exit
@@ -108,15 +107,10 @@ print_banner() {
   printf '%b\n' "${CYAN}"
   echo "╔════════════════════════════════════════════════════════════╗"
   echo "║                                                            ║"
-  echo "║    ██████  ██    ██ ██████  ██ ████████  █████   ██████    ║"
-  echo "║   ██    ██ ██    ██ ██   ██ ██    ██    ██   ██ ██         ║"
-  echo "║   ██    ██ ██    ██ ██████  ██    ██    ███████ ██         ║"
-  echo "║   ██ ▄▄ ██ ██    ██ ██   ██ ██    ██    ██   ██ ██         ║"
-  echo "║    ██████   ██████  ██████  ██    ██    ██   ██  ██████    ║"
-  echo "║       ▀▀                                                   ║"
+  echo "║                    PIGEON LABS                             ║"
   echo "║                                                            ║"
   echo "║    Post-Quantum Cryptography Scanner                       ║"
-  echo "║    https://qubitac.com                                     ║"
+  echo "║    pigeonlabs.ai                                           ║"
   echo "║                                                            ║"
   echo "╚════════════════════════════════════════════════════════════╝"
   printf '%b\n' "${NC}"
@@ -1690,8 +1684,7 @@ run_scan() {
   # Next steps
   printf '%b\n' "${WHITE}Next Steps:${NC}"
   printf '%b\n' "  1. View summary:     ${CYAN}cat ${short_output_dir}/cbom/summary.md${NC}"
-  printf '%b\n' "  2. Open dashboard:   ${CYAN}https://qubitac.com/dashboard.html${NC}"
-  printf '%b\n' "     Upload:           ${YELLOW}${short_output_dir}/cbom/crypto-bom.json${NC}"
+  printf '%b\n' "  2. Inspect CBOM:     ${CYAN}${short_output_dir}/cbom/crypto-bom.json${NC}"
   echo ""
   
   verbose "Scan completed successfully"
@@ -1747,9 +1740,9 @@ show_help() {
 
 # Show version
 show_version() {
-  printf '%b\n' "${CYAN}QubitAC PQC Crypto-BOM Scanner${NC}"
+  printf '%b\n' "${CYAN}Pigeon Labs PQC Scanner${NC}"
   printf '%b\n' "Version: ${WHITE}$VERSION${NC}"
-  printf '%b\n' "https://qubitac.com"
+  printf '%b\n' "https://pigeonlabs.ai"
   echo ""
 }
 

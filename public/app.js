@@ -26,7 +26,7 @@ function showWaiting(copy) {
   $('waiting-title').innerHTML = demoMode ? 'OPENING THE<br><span>SAMPLE REPORT.</span>' : 'CHECKING PUBLIC<br><span>CRYPTOGRAPHY.</span>';
   setText('waiting-copy', copy);
   document.querySelector('.waiting-note').textContent = demoMode
-    ? 'These results come from the bundled AC Scanner sample. No new scan is running.'
+    ? 'This is illustrative data for the layout. No scan of Google ran.'
     : 'Full discovery can take several minutes. Keep this tab open, or save its URL to return later.';
   scrollTo('waiting');
 }
@@ -44,7 +44,7 @@ function showResult(data) {
   render(data);
   show('results');
   scanBusy(false);
-  setText('form-message', demoMode ? 'Sample report ready. No network scan ran.' : 'Scan complete. Your results are ready below.');
+  setText('form-message', demoMode ? 'Illustrative results loaded. No network scan ran.' : 'Scan complete. Your results are ready below.');
   scrollTo('score-section');
   $('score-title').focus({ preventScroll: true });
 }
@@ -55,16 +55,18 @@ async function loadSample() {
 }
 
 if (demoMode) {
-  $('target').value = 'qubitac.com';
+  $('target').value = 'google.com';
   $('target').readOnly = true;
-  form.querySelector('label').textContent = 'Sample domain';
-  form.querySelector('button').setAttribute('aria-label', 'View sample scan');
-  setText('form-message', 'Previewing the bundled qubitac.com sample. No network scan will run.');
+  form.querySelector('label').textContent = 'Illustrative domain';
+  form.querySelector('button').setAttribute('aria-label', 'View illustrative results');
+  setText('form-message', 'Illustrative data for google.com. No Google scan ran.');
   document.querySelector('.restart').href = '/?demo=1';
   document.querySelector('.restart').textContent = 'RESTART SAMPLE';
-  document.querySelector('.privacy-note').textContent = 'Preview only: email will not be sent or saved.';
-  document.querySelector('.cta > p:not(.section-kicker)').textContent = 'In the live site, visitors can ask Pigeon Labs to assess more of their environment. This preview does not send or save email.';
-  lead.querySelector('button').textContent = 'PREVIEW CONTACT';
+  document.querySelector('.privacy-note').textContent = 'The contact form is inactive in this illustrative demo.';
+  document.querySelector('.cta > p:not(.section-kicker)').textContent = 'In a live scan, visitors can ask Pigeon Labs to assess more of their environment. This illustrative demo does not collect contact details.';
+  $('email').disabled = true;
+  lead.querySelector('button').textContent = 'DEMO ONLY';
+  lead.querySelector('button').disabled = true;
 }
 
 async function api(path, options) {
@@ -105,7 +107,7 @@ $('retry-button').addEventListener('click', () => {
   pollFailures = 0;
   hide('waiting');
   history.replaceState({}, '', demoMode ? '/?demo=1' : '/');
-  setText('form-message', demoMode ? 'Previewing the bundled qubitac.com sample. No network scan will run.' : '');
+  setText('form-message', demoMode ? 'Illustrative data for google.com. No Google scan ran.' : '');
   scrollTo('start');
   $('target').focus({ preventScroll: true });
 });
@@ -138,31 +140,32 @@ function render(data) {
   const r = data.report || {};
   const score = r.readiness_score;
   const kexScore = r.score;
-  setText('rail-target', `${data.target.toUpperCase()}${demoMode ? ' · SAMPLE' : ''}`);
-  document.title = `${data.target} PQC Readiness${demoMode ? ' Sample' : ''} | Pigeon Labs`;
+  setText('rail-target', `${data.target.toUpperCase()}${demoMode ? ' · FICTIONAL DEMO' : ''}`);
+  document.title = `${data.target} ${demoMode ? 'Illustrative PQC Demo' : 'PQC Readiness'} | Pigeon Labs`;
   setText('score', score == null ? 'N/A' : String(score));
   document.querySelector('.story-score .score-line span').classList.toggle('hidden', score == null);
   setText('score-title', score == null ? 'NO SCORE AVAILABLE.' : score === 100 ? 'PQC ON OBSERVED SERVICES.' : score > 0 ? 'MIGRATION IN PROGRESS.' : 'PQC MIGRATION NEEDED.');
-  setText('score-copy', score == null ? 'No HTTPS or SSH endpoint yielded assessable cryptography, so there is no PQC score.' : 'This is the share of assessed public HTTPS and SSH endpoints with PQC safe key exchange. Conventional TLS and certificate health earn no PQC points. Digital signatures and private systems are outside this score.');
+  setText('score-copy', demoMode ? 'These numbers are fictional examples for reviewing the design. No scan of Google ran, and this score says nothing about its actual PQC posture.' : score == null ? 'No HTTPS or SSH endpoint yielded assessable cryptography, so there is no PQC score.' : 'This is the share of assessed public HTTPS and SSH endpoints with PQC safe key exchange. Conventional TLS and certificate health earn no PQC points. Digital signatures and private systems are outside this score.');
   setText('kex-score', kexScore == null ? 'N/A' : String(r.score_safe ?? 0));
   setText('kex-total', kexScore == null ? '' : `/ ${r.score_assessed ?? 0}`);
   document.querySelector('.story-kex .score-line span').classList.toggle('hidden', kexScore == null);
   setText('kex-title', kexScore == null ? 'NO RESULT AVAILABLE.' : kexScore === 100 ? 'PQC KEY EXCHANGE ON ALL.' : kexScore > 0 ? 'PARTIAL PQC ADOPTION.' : 'NO PQC KEY EXCHANGE OBSERVED.');
-  setText('kex-copy', kexScore == null ? 'No HTTPS or SSH endpoint yielded an assessable result. An unanswered port is not a passing result.' : `${r.score_safe ?? 0} of ${r.score_assessed ?? 0} assessed HTTPS and SSH endpoints showed PQC safe key exchange. Each assessed endpoint counts once. A missing SSH service does not lower the score.`);
+  setText('kex-copy', demoMode ? `In this fictional example, ${r.score_safe ?? 0} of ${r.score_assessed ?? 0} endpoints show PQC safe key exchange. No Google endpoint was measured.` : kexScore == null ? 'No HTTPS or SSH endpoint yielded an assessable result. An unanswered port is not a passing result.' : `${r.score_safe ?? 0} of ${r.score_assessed ?? 0} assessed HTTPS and SSH endpoints showed PQC safe key exchange. Each assessed endpoint counts once. A missing SSH service does not lower the score.`);
   const web = r.https || {};
   const assessedWeb = web.assessed ?? web.count ?? 0;
   setText('https-figure', assessedWeb ? `${web.hybrid}/${assessedWeb}` : 'N/A');
   setText('https-title', assessedWeb ? (web.hybrid ? 'HYBRID HTTPS FOUND.' : 'NO HYBRID HTTPS OBSERVED.') : web.count ? 'PQC STATUS UNKNOWN.' : 'NO HTTPS OBSERVED.');
-  setText('https-copy', assessedWeb ? `${web.hybrid} of ${assessedWeb} assessed HTTPS endpoints use hybrid PQC key exchange. Conventional TLS posture: ${web.score ?? 'unavailable'}/100. That separate score does not measure PQC readiness.` : web.count ? 'HTTPS responded, but the scan could not assess its key exchange. It did not count toward the PQC score.' : 'No HTTPS endpoint was assessed. This may mean the service is unavailable, filtered, or outside the scanned ports.');
+  setText('https-copy', demoMode ? 'This fictional example shows how HTTPS results would appear. No Google service was tested.' : assessedWeb ? `${web.hybrid} of ${assessedWeb} assessed HTTPS endpoints use hybrid PQC key exchange. Conventional TLS posture: ${web.score ?? 'unavailable'}/100. That separate score does not measure PQC readiness.` : web.count ? 'HTTPS responded, but the scan could not assess its key exchange. It did not count toward the PQC score.' : 'No HTTPS endpoint was assessed. This may mean the service is unavailable, filtered, or outside the scanned ports.');
   const ssh = r.ssh || {};
   const assessedSsh = ssh.assessed ?? ssh.count ?? 0;
   setText('ssh-figure', assessedSsh ? `${ssh.pqc_safe ?? 0}/${assessedSsh}` : 'N/A');
   setText('ssh-title', assessedSsh ? 'SSH WITH PQC KEY EXCHANGE.' : ssh.count ? 'PQC STATUS UNKNOWN.' : 'NO SSH OBSERVED.');
-  setText('ssh-copy', assessedSsh ? `${ssh.pqc_safe ?? 0} of ${assessedSsh} assessed SSH endpoints offered a PQC safe key exchange option. Conventional SSH posture: ${ssh.score ?? 'unavailable'}/100.` : ssh.count ? 'SSH responded, but the scan could not assess its key exchange. It did not count toward the PQC score.' : 'No SSH service was observed on the selected ports. Its absence does not lower the PQC score.');
+  setText('ssh-copy', demoMode ? 'This fictional example has no SSH result. No Google service was tested.' : assessedSsh ? `${ssh.pqc_safe ?? 0} of ${assessedSsh} assessed SSH endpoints offered a PQC safe key exchange option. Conventional SSH posture: ${ssh.score ?? 'unavailable'}/100.` : ssh.count ? 'SSH responded, but the scan could not assess its key exchange. It did not count toward the PQC score.' : 'No SSH service was observed on the selected ports. Its absence does not lower the PQC score.');
   setText('surface-figure', String(r.assets ?? 0));
   setText('surface-title', (r.assets || 0) === 1 ? 'SERVICE OBSERVED.' : 'SERVICES OBSERVED.');
   const discoveredCount = r.hosts?.length ?? r.subdomains ?? 0;
-  setText('surface-copy', `The scan discovered ${discoveredCount} host${discoveredCount === 1 ? '' : 's'} and recorded ${r.assets ?? 0} service result${r.assets === 1 ? '' : 's'}. The next screens show each host and the selected ports.`);
+  setText('surface-copy', demoMode ? 'This fictional scan illustrates the host and service screens. No Google hosts were probed.' : `The scan discovered ${discoveredCount} host${discoveredCount === 1 ? '' : 's'} and recorded ${r.assets ?? 0} service result${r.assets === 1 ? '' : 's'}. The next screens show each host and the selected ports.`);
+  if (demoMode) document.querySelector('.story-hosts .story-copy').textContent = 'These sample hosts illustrate the lineup. Their results are invented for this demo.';
   const hosts = r.hosts || [];
   setText('host-count', String(hosts.length).padStart(2, '0'));
   const hostList = $('host-list');
@@ -195,7 +198,7 @@ function render(data) {
   const ports = r.ports || [];
   setText('port-count', String(ports.length).padStart(2, '0'));
   const resolved = ports[0]?.resolved_hosts ?? 0;
-  setText('port-copy', `${ports.length} ports were selected across ${resolved} resolved host${resolved === 1 ? '' : 's'}. Here is where a service responded.`);
+  setText('port-copy', demoMode ? 'These are example port results. No Google ports were checked.' : `${ports.length} ports were selected across ${resolved} resolved host${resolved === 1 ? '' : 's'}. Here is where a service responded.`);
   const portList = $('port-list');
   portList.replaceChildren();
   for (const port of ports) {
@@ -213,7 +216,7 @@ function render(data) {
     row.append(number, kind, observed);
     portList.append(row);
   }
-  setText('next-copy', r.issues?.length ? 'These are the first migration targets identified by the scan. A broader review can account for systems this scan cannot see.' : 'No priority findings were generated from the observed services. A full review can still uncover gaps outside this scan.');
+  setText('next-copy', demoMode ? 'These findings demonstrate the report layout. They are fictional and are not findings about Google.' : r.issues?.length ? 'These are the first migration targets identified by the scan. A broader review can account for systems this scan cannot see.' : 'No priority findings were generated from the observed services. A full review can still uncover gaps outside this scan.');
   const list = $('issue-list');
   list.replaceChildren();
   for (const issue of (r.issues || []).slice(0, 3)) {
@@ -221,7 +224,7 @@ function render(data) {
     const title = document.createElement('strong');
     const detail = document.createElement('span');
     title.textContent = issue.title;
-    detail.textContent = issue.detail;
+    detail.textContent = demoMode ? 'Illustrative finding only. No Google service was assessed.' : issue.detail;
     item.append(title, detail);
     list.append(item);
   }

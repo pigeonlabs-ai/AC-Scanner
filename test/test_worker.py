@@ -9,22 +9,24 @@ ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("worker", ROOT / "worker" / "index.py")
 worker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(worker)
+sample_spec = importlib.util.spec_from_file_location("sample_data", ROOT / "dev" / "sample_data.py")
+sample_data = importlib.util.module_from_spec(sample_spec)
+sample_spec.loader.exec_module(sample_data)
 
 
 class WorkerTests(unittest.TestCase):
-    def test_sample_cbom_summary(self):
-        sample = ROOT / "qubitac.com" / "2026-03-17_17-58-19"
-        cbom = json.loads((sample / "cbom" / "crypto-bom.json").read_text())
-        stats = json.loads((sample / "reports" / "scan_stats.json").read_text())
-        report = worker.summarize(cbom, stats)
+    def test_illustrative_sample_summary(self):
+        cbom, stats, hosts = sample_data.sample_input()
+        report = worker.summarize(cbom, stats, hosts, hosts)
         self.assertEqual(report["readiness_score"], 0)
         self.assertEqual(report["score"], 0)
-        self.assertEqual(report["security_score"], 61)
+        self.assertIsNone(report["security_score"])
         self.assertEqual(report["https"]["count"], 2)
         self.assertEqual(report["https"]["assessed"], 2)
         self.assertEqual(report["score_assessed"], 2)
         self.assertEqual(len(report["ports"]), 5)
         self.assertGreater(len(report["issues"]), 0)
+        self.assertEqual(report, json.loads((ROOT / "public" / "sample-report.json").read_text())["report"])
 
     def test_score_counts_only_assessed_services_and_includes_ssh(self):
         stats = {"scan_info": {"domain": "scan.example.org", "scan_ports": "22,80,443"}}
