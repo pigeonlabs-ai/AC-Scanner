@@ -58,8 +58,8 @@ if (demoMode) {
   show('demo-banner');
   $('target').value = 'qubitac.com';
   $('target').readOnly = true;
-  form.querySelector('label').textContent = 'SAMPLE DOMAIN';
-  form.querySelector('button').textContent = 'VIEW SAMPLE SCAN';
+  form.querySelector('label').textContent = 'Sample domain';
+  form.querySelector('button').setAttribute('aria-label', 'View sample scan');
   setText('form-message', 'Previewing the bundled qubitac.com sample. No network scan will run.');
   document.querySelector('.restart').href = '/?demo=1';
   document.querySelector('.restart').textContent = 'RESTART SAMPLE';
@@ -106,8 +106,8 @@ $('retry-button').addEventListener('click', () => {
   pollFailures = 0;
   hide('waiting');
   history.replaceState({}, '', demoMode ? '/?demo=1' : '/');
-  setText('form-message', demoMode ? 'Previewing the bundled qubitac.com sample. No network scan will run.' : 'Enter a domain or URL. We scan its public web and SSH services.');
-  scrollTo('prelude');
+  setText('form-message', demoMode ? 'Previewing the bundled qubitac.com sample. No network scan will run.' : '');
+  scrollTo('start');
   $('target').focus({ preventScroll: true });
 });
 
