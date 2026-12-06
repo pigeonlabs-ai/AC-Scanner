@@ -2,12 +2,57 @@ const $ = id => document.getElementById(id);
 const form = $('scan-form');
 const lead = $('lead-form');
 const demoMode = new URLSearchParams(location.search).get('demo') === '1';
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let currentScanId = null;
 let polling = false;
+let pollFailures = 0;
+let pollTimer = null;
 
 function setText(id, value) { $(id).textContent = value; }
 function show(id) { $(id).classList.remove('hidden'); }
 function hide(id) { $(id).classList.add('hidden'); }
+function scrollTo(id) { $(id).scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start' }); }
+function scanBusy(value) {
+  const button = form.querySelector('button');
+  button.disabled = value;
+  button.setAttribute('aria-busy', String(value));
+}
+function showWaiting(copy) {
+  hide('results');
+  show('waiting');
+  $('waiting').classList.remove('is-error');
+  hide('retry-button');
+  setText('waiting-kicker', demoMode ? 'OPENING THE SAMPLE' : 'SCAN IN PROGRESS');
+  $('waiting-title').innerHTML = demoMode ? 'A REAL REPORT.<br><span>FOR THE PREVIEW.</span>' : 'WE’RE LOOKING<br><span>UNDER THE HOOD.</span>';
+  setText('waiting-copy', copy);
+  document.querySelector('.waiting-note').textContent = demoMode
+    ? 'These results come from the bundled AC Scanner sample. No new scan is running.'
+    : 'Full discovery can take several minutes. Keep this tab open, or save its URL to return later.';
+  scrollTo('waiting');
+}
+function showFailure(copy) {
+  $('waiting').classList.add('is-error');
+  setText('waiting-kicker', 'SCAN INTERRUPTED');
+  $('waiting-title').innerHTML = 'WE COULDN’T<br><span>FINISH THIS ONE.</span>';
+  setText('waiting-copy', copy);
+  setText('form-message', copy);
+  show('retry-button');
+  scanBusy(false);
+}
+function showResult(data) {
+  hide('waiting');
+  render(data);
+  show('results');
+  scanBusy(false);
+  setText('form-message', demoMode ? 'Sample report ready. No network scan ran.' : 'Scan complete. Your results are ready below.');
+  scrollTo('score-section');
+  $('score-title').focus({ preventScroll: true });
+}
+
+async function loadSample() {
+  const data = await api('/sample-report.json');
+  showResult(data);
+}
 
 if (demoMode) {
   show('demo-banner');
@@ -16,6 +61,11 @@ if (demoMode) {
   form.querySelector('label').textContent = 'SAMPLE DOMAIN';
   form.querySelector('button').textContent = 'VIEW SAMPLE SCAN';
   setText('form-message', 'Previewing the bundled qubitac.com sample. No network scan will run.');
+  document.querySelector('.restart').href = '/?demo=1';
+  document.querySelector('.restart').textContent = 'RESTART SAMPLE';
+  document.querySelector('.privacy-note').textContent = 'Preview only: email will not be sent or saved.';
+  document.querySelector('.cta > p:not(.section-kicker)').textContent = 'In the live site, visitors can ask Pigeon Labs to review their findings. This preview does not send or save email.';
+  lead.querySelector('button').textContent = 'PREVIEW CONTACT';
 }
 
 async function api(path, options) {
@@ -27,20 +77,38 @@ async function api(path, options) {
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  const button = form.querySelector('button');
-  button.disabled = true;
-  setText('form-message', 'Submitting scan…');
+  scanBusy(true);
+  setText('form-message', demoMode ? 'Opening the sample report…' : 'Submitting scan…');
   try {
+    if (demoMode) {
+      currentScanId = 'sample';
+      history.replaceState({}, '', '/?demo=1&scan=sample');
+      showWaiting('Loading the bundled scan results…');
+      await new Promise(resolve => setTimeout(resolve, 450));
+      await loadSample();
+      return;
+    }
     const data = await api('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: $('target').value }) });
     currentScanId = data.id;
-    history.replaceState({}, '', `/?${demoMode ? 'demo=1&' : ''}scan=${encodeURIComponent(data.id)}`);
-    show('waiting');
-    $('waiting').scrollIntoView({ behavior: 'smooth' });
+    history.replaceState({}, '', `/?scan=${encodeURIComponent(data.id)}`);
+    showWaiting('Your scan is queued. We will begin shortly.');
     poll();
   } catch (error) {
     setText('form-message', error.message);
-    button.disabled = false;
+    if (currentScanId) showFailure(error.message);
+    scanBusy(false);
   }
+});
+
+$('retry-button').addEventListener('click', () => {
+  clearTimeout(pollTimer);
+  currentScanId = null;
+  pollFailures = 0;
+  hide('waiting');
+  history.replaceState({}, '', demoMode ? '/?demo=1' : '/');
+  setText('form-message', demoMode ? 'Previewing the bundled qubitac.com sample. No network scan will run.' : 'Enter a domain or URL. We scan its public web and SSH services.');
+  scrollTo('start');
+  $('target').focus({ preventScroll: true });
 });
 
 async function poll() {
@@ -48,29 +116,30 @@ async function poll() {
   polling = true;
   try {
     const data = await api(`/api/result?id=${encodeURIComponent(currentScanId)}`);
+    pollFailures = 0;
     if (data.status === 'completed') {
-      hide('waiting');
-      render(data);
-      show('results');
-      $('score-section').scrollIntoView({ behavior: 'smooth' });
+      showResult(data);
     } else if (data.status === 'failed') {
-      setText('waiting-copy', 'This scan did not finish. Please try again later.');
-      setText('form-message', 'The scan failed. You can submit it again.');
-      form.querySelector('button').disabled = false;
+      showFailure('The scanner did not finish this target. You can try again.');
     } else {
       setText('waiting-copy', data.status === 'running' ? 'Discovering subdomains and checking TLS and SSH cryptography.' : 'Your scan is queued. We will begin shortly.');
-      setTimeout(poll, 5000);
+      pollTimer = setTimeout(poll, 5000);
     }
   } catch (error) {
-    setText('waiting-copy', `${error.message} Retrying…`);
-    setTimeout(poll, 8000);
+    pollFailures += 1;
+    if (pollFailures >= 3) showFailure('We lost the connection while checking this report. Please try again.');
+    else {
+      setText('waiting-copy', `${error.message} Retrying…`);
+      pollTimer = setTimeout(poll, 8000);
+    }
   } finally { polling = false; }
 }
 
 function render(data) {
   const r = data.report || {};
   const score = r.score;
-  setText('rail-target', data.target.toUpperCase());
+  setText('rail-target', `${data.target.toUpperCase()}${demoMode ? ' · SAMPLE' : ''}`);
+  document.title = `${data.target} PQC Readiness${demoMode ? ' Sample' : ''} | Pigeon Labs`;
   setText('score', score == null ? '—' : String(score));
   setText('score-title', score == null ? 'NO READINESS SCORE YET.' : score >= 70 ? 'A STRONG START.' : score >= 35 ? 'THE SHIFT HAS BEGUN.' : 'THE WORK STARTS HERE.');
   const scoredServices = (r.https?.count || 0) + (r.ssh?.count || 0);
@@ -98,14 +167,14 @@ function render(data) {
     item.append(title, detail);
     list.append(item);
   }
-  document.querySelectorAll('.story').forEach(section => observer.observe(section));
+  document.querySelectorAll('.story, .cta').forEach(section => observer.observe(section));
 }
 
 lead.addEventListener('submit', async event => {
   event.preventDefault();
   if (!currentScanId) return;
   if (demoMode) {
-    setText('lead-message', 'Demo only. No email was sent or saved.');
+    setText('lead-message', 'Preview complete.');
     return;
   }
   const button = lead.querySelector('button');
@@ -121,13 +190,28 @@ lead.addEventListener('submit', async event => {
   }
 });
 
+const progress = {
+  'score-section': '01 / 05 · READINESS',
+  'https-section': '02 / 05 · HTTPS',
+  'ssh-section': '03 / 05 · SSH',
+  'surface-section': '04 / 05 · SURFACE',
+  'next-section': '05 / 05 · FINDINGS',
+  contact: 'NEXT STEP · CONTACT'
+};
 const observer = new IntersectionObserver(entries => {
+  const active = entries.filter(entry => entry.isIntersecting)
+    .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
   for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add('visible');
-}, { threshold: 0.2 });
+  if (active) setText('rail-progress', progress[active.target.id]);
+}, { threshold: [0.2, 0.5, 0.8] });
 
 const saved = new URLSearchParams(location.search).get('scan');
-if (saved && /^[0-9a-f-]{36}$/i.test(saved)) {
+if (demoMode && saved === 'sample') {
   currentScanId = saved;
-  show('waiting');
+  showWaiting('Loading the bundled scan results…');
+  loadSample().catch(error => showFailure(error.message));
+} else if (saved && /^[0-9a-f-]{36}$/i.test(saved)) {
+  currentScanId = saved;
+  showWaiting('Loading your scan status…');
   poll();
 }

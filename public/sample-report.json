@@ -1,0 +1,34 @@
+{
+  "target": "qubitac.com",
+  "report": {
+    "score": 0,
+    "security_score": 61,
+    "https": {
+      "count": 2,
+      "hybrid": 0,
+      "score": 100
+    },
+    "ssh": {
+      "count": 0,
+      "score": null
+    },
+    "certificates": {
+      "score": 100
+    },
+    "assets": 4,
+    "subdomains": 2,
+    "issues": [
+      {
+        "title": "Classical TLS key exchange",
+        "detail": "qubitac.com has no observed hybrid PQC key exchange."
+      },
+      {
+        "title": "Classical TLS key exchange",
+        "detail": "www.qubitac.com has no observed hybrid PQC key exchange."
+      }
+    ],
+    "method": "AC Scanner web and SSH discovery; PQC readiness is the scanner's 70% key exchange / 30% signature score.",
+    "generated_at": "2026-03-17T21:58:49.314729+00:00"
+  },
+  "sample": true
+}
