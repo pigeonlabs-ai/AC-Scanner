@@ -107,7 +107,7 @@ $('retry-button').addEventListener('click', () => {
   hide('waiting');
   history.replaceState({}, '', demoMode ? '/?demo=1' : '/');
   setText('form-message', demoMode ? 'Previewing the bundled qubitac.com sample. No network scan will run.' : 'Enter a domain or URL. We scan its public web and SSH services.');
-  scrollTo('start');
+  scrollTo('prelude');
   $('target').focus({ preventScroll: true });
 });
 
@@ -140,16 +140,17 @@ function render(data) {
   const score = r.score;
   setText('rail-target', `${data.target.toUpperCase()}${demoMode ? ' · SAMPLE' : ''}`);
   document.title = `${data.target} PQC Readiness${demoMode ? ' Sample' : ''} | Pigeon Labs`;
-  setText('score', score == null ? '—' : String(score));
+  setText('score', score == null ? 'N/A' : String(score));
+  document.querySelector('.score-line span').classList.toggle('hidden', score == null);
   setText('score-title', score == null ? 'NO SCORE AVAILABLE.' : score >= 70 ? 'PQC ADOPTION OBSERVED.' : score >= 35 ? 'PARTIAL PQC ADOPTION.' : score > 0 ? 'EARLY PQC ADOPTION.' : 'NO PQC ADOPTION OBSERVED.');
   const scoredServices = (r.https?.count || 0) + (r.ssh?.count || 0);
-  setText('score-copy', score == null ? 'No assessable cryptographic services were observed. A broader review may still be needed.' : `This is the scanner’s post-quantum readiness score for ${scoredServices} observed TLS and SSH service${scoredServices === 1 ? '' : 's'}. It measures hybrid key exchange and quantum-safe signatures, not your entire application.`);
+  setText('score-copy', score == null ? 'No assessable cryptographic services were observed. A broader review may still be needed.' : `This is the scanner’s PQC readiness score for ${scoredServices} observed TLS and SSH service${scoredServices === 1 ? '' : 's'}. It measures hybrid key exchange and PQC signatures, not your entire application.`);
   const web = r.https || {};
-  setText('https-figure', web.count ? `${web.hybrid}/${web.count}` : '—');
+  setText('https-figure', web.count ? `${web.hybrid}/${web.count}` : 'N/A');
   setText('https-title', web.count ? 'HYBRID HTTPS ENDPOINTS.' : 'NO HTTPS OBSERVED.');
-  setText('https-copy', web.count ? `${web.hybrid} of ${web.count} observed HTTPS endpoints use hybrid post-quantum key exchange. Conventional TLS posture: ${web.score ?? 'unavailable'}/100. That separate score does not measure PQC readiness.` : 'No HTTPS endpoint was assessed. This may mean the service is unavailable, filtered, or outside the scanned ports.');
+  setText('https-copy', web.count ? `${web.hybrid} of ${web.count} observed HTTPS endpoints use hybrid PQC key exchange. Conventional TLS posture: ${web.score ?? 'unavailable'}/100. That separate score does not measure PQC readiness.` : 'No HTTPS endpoint was assessed. This may mean the service is unavailable, filtered, or outside the scanned ports.');
   const ssh = r.ssh || {};
-  setText('ssh-figure', ssh.count ? `${ssh.count}` : '—');
+  setText('ssh-figure', ssh.count ? `${ssh.count}` : 'N/A');
   setText('ssh-title', ssh.count ? 'SSH ENDPOINTS OBSERVED.' : 'NO SSH OBSERVED.');
   setText('ssh-copy', ssh.count ? `The scanner observed ${ssh.count} SSH endpoint${ssh.count === 1 ? '' : 's'}. SSH security posture score: ${ssh.score ?? 'unavailable'}/100.` : 'No SSH service was observed on the scanned ports. That is not evidence that SSH is absent everywhere.');
   setText('surface-figure', String(r.assets ?? 0));
