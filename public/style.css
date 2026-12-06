@@ -28,7 +28,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .topbar { height: 86px; border-top: 10px solid var(--ink); border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(22px, 4vw, 72px); background: var(--paper); position: relative; z-index: 3; }
 .brand { display: block; width: 132px; height: 58px; overflow: hidden; }
 .brand img { width: 132px; height: 58px; object-fit: contain; }
-.topbar-tag, .topbar-link, .eyebrow, .hero-foot, .section-kicker, .story-bottom, .results-rail, footer, .scan-form label, .lead-form label, .restart { font-size: .875rem; font-weight: 800; letter-spacing: .1em; }
+.topbar-tag, .topbar-link, .hero-foot, .section-kicker, .story-bottom, .results-rail, footer, .scan-form label, .lead-form label, .restart { font-size: .875rem; font-weight: 800; letter-spacing: .1em; }
 .topbar-tag { margin-left: -5vw; }
 .topbar-link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .topbar-link span { font-size: 1rem; }
@@ -36,8 +36,6 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 
 .hero { min-height: calc(100svh - 86px); display: flex; flex-direction: column; justify-content: space-between; padding: clamp(36px, 5vh, 70px) clamp(22px, 4vw, 72px) 24px; background: var(--paper); overflow: hidden; }
 .hero-inner { width: 100%; max-width: 1500px; margin: auto; }
-.eyebrow { display: flex; align-items: center; gap: 11px; margin-bottom: 25px; }
-.pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 5px var(--soft); }
 .hero h1, .prelude h2, .waiting h2, .story h2, .cta h2 { font-family: Inter, Arial, sans-serif; font-weight: 900; letter-spacing: -.085em; line-height: .88; margin: 0; text-transform: uppercase; }
 .hero h1 { font-size: clamp(4.3rem, 10.7vw, 11.5rem); }
 .hero h1 em { font-style: normal; color: inherit; }
@@ -49,7 +47,6 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .input-row button { border: 2px solid var(--ink); background: var(--ink); color: var(--paper); padding: 18px 26px; font-size: .9rem; font-weight: 900; letter-spacing: .06em; white-space: nowrap; }
 .input-row button:hover { background: var(--paper); color: var(--ink); }
 .input-row button:disabled { opacity: .55; cursor: wait; }
-.input-row button span { font-size: 1.1rem; margin-left: 12px; }
 .scan-form .input-row button[aria-busy="true"]::after { content: ''; display: inline-block; width: 12px; height: 12px; margin-left: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: middle; animation: spin .7s linear infinite; }
 .form-message { font-size: .88rem; color: var(--muted); margin: 10px 0 0; min-height: 1.5em; }
 .hero-foot { display: flex; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 18px; }

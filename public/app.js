@@ -23,7 +23,7 @@ function showWaiting(copy) {
   $('waiting').classList.remove('is-error');
   hide('retry-button');
   setText('waiting-kicker', demoMode ? 'OPENING THE SAMPLE' : 'SCAN IN PROGRESS');
-  $('waiting-title').innerHTML = demoMode ? 'A REAL REPORT.<br><span>FOR THE PREVIEW.</span>' : 'WE’RE LOOKING<br><span>UNDER THE HOOD.</span>';
+  $('waiting-title').innerHTML = demoMode ? 'OPENING THE<br><span>SAMPLE REPORT.</span>' : 'CHECKING PUBLIC<br><span>CRYPTOGRAPHY.</span>';
   setText('waiting-copy', copy);
   document.querySelector('.waiting-note').textContent = demoMode
     ? 'These results come from the bundled AC Scanner sample. No new scan is running.'
@@ -141,7 +141,7 @@ function render(data) {
   setText('rail-target', `${data.target.toUpperCase()}${demoMode ? ' · SAMPLE' : ''}`);
   document.title = `${data.target} PQC Readiness${demoMode ? ' Sample' : ''} | Pigeon Labs`;
   setText('score', score == null ? '—' : String(score));
-  setText('score-title', score == null ? 'NO READINESS SCORE YET.' : score >= 70 ? 'A STRONG START.' : score >= 35 ? 'THE SHIFT HAS BEGUN.' : 'THE WORK STARTS HERE.');
+  setText('score-title', score == null ? 'NO SCORE AVAILABLE.' : score >= 70 ? 'PQC ADOPTION OBSERVED.' : score >= 35 ? 'PARTIAL PQC ADOPTION.' : score > 0 ? 'EARLY PQC ADOPTION.' : 'NO PQC ADOPTION OBSERVED.');
   const scoredServices = (r.https?.count || 0) + (r.ssh?.count || 0);
   setText('score-copy', score == null ? 'No assessable cryptographic services were observed. A broader review may still be needed.' : `This is the scanner’s post-quantum readiness score for ${scoredServices} observed TLS and SSH service${scoredServices === 1 ? '' : 's'}. It measures hybrid key exchange and quantum-safe signatures, not your entire application.`);
   const web = r.https || {};
@@ -155,7 +155,7 @@ function render(data) {
   setText('surface-figure', String(r.assets ?? 0));
   setText('surface-title', (r.assets || 0) === 1 ? 'SERVICE OBSERVED.' : 'SERVICES OBSERVED.');
   setText('surface-copy', `The scan discovered ${r.subdomains ?? 0} subdomain${r.subdomains === 1 ? '' : 's'} and assessed ${r.assets ?? 0} exposed service${r.assets === 1 ? '' : 's'}. Results reflect the public surface visible at scan time.`);
-  setText('next-copy', r.issues?.length ? 'Here are the first places we would look. A deeper assessment can turn these signals into a migration plan.' : 'No priority findings were generated from the observed services. A full review can still uncover gaps outside this scan.');
+  setText('next-copy', r.issues?.length ? 'These are the first migration targets identified by the scan. A broader review can account for systems this scan cannot see.' : 'No priority findings were generated from the observed services. A full review can still uncover gaps outside this scan.');
   const list = $('issue-list');
   list.replaceChildren();
   for (const issue of (r.issues || []).slice(0, 3)) {
