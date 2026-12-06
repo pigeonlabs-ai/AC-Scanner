@@ -1,6 +1,7 @@
 {
   "target": "qubitac.com",
   "report": {
+    "readiness_score": 10,
     "score": 0,
     "score_safe": 0,
     "score_assessed": 2,
@@ -85,7 +86,7 @@
         "detail": "www.qubitac.com has no observed hybrid PQC key exchange."
       }
     ],
-    "method": "Observed PQC key exchange adoption across assessed HTTPS and SSH endpoints. Signature readiness is not scored.",
+    "method": "Public PQC readiness estimate: 90 points for observed PQC safe key exchange and up to 10 for measured TLS, certificate, and SSH hygiene. Missing services are excluded. Signatures and private systems are not scored.",
     "generated_at": "2026-03-17T21:58:49.314729+00:00"
   },
   "sample": true

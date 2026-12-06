@@ -39,6 +39,14 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
     assessed = len(https) + len(ssh)
     safe = len(hybrid) + len(safe_ssh)
     components = (cbom.get("scoring") or {}).get("components") or {}
+    hygiene = [components.get("tls", {}).get("score"), components.get("cert", {}).get("score")]
+    if ssh:
+        hygiene.append(components.get("ssh", {}).get("score"))
+    hygiene = [score for score in hygiene if isinstance(score, (int, float)) and 0 <= score <= 100]
+    readiness = None
+    if assessed:
+        kex_fraction = safe / assessed
+        readiness = round(kex_fraction * 90 + sum(hygiene) / len(hygiene) * 0.1) if hygiene else round(kex_fraction * 90)
     discovered = set(discovered_hosts or [])
     resolved = set(resolved_hosts or [])
     discovered.update((a.get("asset") or {}).get("host") or a.get("_host") for a in assets)
@@ -91,6 +99,7 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
     if not assets:
         issues.append({"title": "No services observed", "detail": "The scanner could not assess exposed services for this target."})
     return {
+        "readiness_score": readiness,
         "score": round(safe / assessed * 100) if assessed else None,
         "score_safe": safe,
         "score_assessed": assessed,
@@ -103,7 +112,7 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
         "hosts": hosts,
         "ports": ports,
         "issues": issues[:8],
-        "method": "Observed PQC key exchange adoption across assessed HTTPS and SSH endpoints. Signature readiness is not scored.",
+        "method": "Public PQC readiness estimate: 90 points for observed PQC safe key exchange and up to 10 for measured TLS, certificate, and SSH hygiene. Missing services are excluded. Signatures and private systems are not scored.",
         "generated_at": cbom.get("generated_at")
     }
 

@@ -17,6 +17,7 @@ class WorkerTests(unittest.TestCase):
         cbom = json.loads((sample / "cbom" / "crypto-bom.json").read_text())
         stats = json.loads((sample / "reports" / "scan_stats.json").read_text())
         report = worker.summarize(cbom, stats)
+        self.assertEqual(report["readiness_score"], 10)
         self.assertEqual(report["score"], 0)
         self.assertEqual(report["security_score"], 61)
         self.assertEqual(report["https"]["count"], 2)
@@ -32,10 +33,13 @@ class WorkerTests(unittest.TestCase):
                "probe_status": "success", "key_exchange": {"pqc_safe_count": 1}}
         filtered = {"asset": {"host": "scan.example.org", "port": 22},
                     "probe_status": "filtered", "key_exchange": {"pqc_safe_count": 0}}
-        report = worker.summarize({"assets": [tls, ssh, filtered]}, stats,
+        scoring = {"components": {"tls": {"score": 100}, "cert": {"score": 100},
+                                  "ssh": {"score": 100}}}
+        report = worker.summarize({"assets": [tls, ssh, filtered], "scoring": scoring}, stats,
                                   ["scan.example.org", "ssh.scan.example.org", "missing.scan.example.org"],
                                   ["scan.example.org", "ssh.scan.example.org"])
         self.assertEqual(report["score"], 100)
+        self.assertEqual(report["readiness_score"], 100)
         self.assertEqual(report["score_assessed"], 2)
         self.assertEqual(report["ssh"]["pqc_safe"], 1)
         self.assertEqual(report["ports"][0]["observed_hosts"], 1)
@@ -43,9 +47,16 @@ class WorkerTests(unittest.TestCase):
         self.assertIsNone(missing["score"])
         self.assertFalse(missing["resolved"])
 
-        no_ssh = worker.summarize({"assets": [tls, filtered]}, stats)
+        no_ssh = worker.summarize({"assets": [tls, filtered], "scoring": scoring}, stats)
         self.assertEqual(no_ssh["score"], 100)
+        self.assertEqual(no_ssh["readiness_score"], 100)
         self.assertEqual(no_ssh["score_assessed"], 1)
+
+        classical = worker.summarize({"assets": [{**tls, "key_exchange": {"pqc_hybrid": False}}],
+                                      "scoring": scoring}, stats)
+        self.assertEqual(classical["readiness_score"], 10)
+        unknown_hygiene = worker.summarize({"assets": [tls]}, stats)
+        self.assertEqual(unknown_hygiene["readiness_score"], 90)
 
     def test_public_dns_filter(self):
         records = '\n'.join([

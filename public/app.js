@@ -136,14 +136,14 @@ async function poll() {
 
 function render(data) {
   const r = data.report || {};
-  const score = r.security_score;
+  const score = r.readiness_score;
   const kexScore = r.score;
   setText('rail-target', `${data.target.toUpperCase()}${demoMode ? ' · SAMPLE' : ''}`);
   document.title = `${data.target} PQC Readiness${demoMode ? ' Sample' : ''} | Pigeon Labs`;
   setText('score', score == null ? 'N/A' : String(score));
   document.querySelector('.story-score .score-line span').classList.toggle('hidden', score == null);
-  setText('score-title', score == null ? 'NO SCORE AVAILABLE.' : score >= 80 ? 'STRONG PUBLIC POSTURE.' : score >= 50 ? 'MIGRATION WORK AHEAD.' : 'PUBLIC POSTURE NEEDS WORK.');
-  setText('score-copy', score == null ? 'No TLS or SSH service yielded enough data for an overall score.' : 'The original scanner combines TLS, certificate health, PQC key exchange, and SSH security where observed. This public security score does not mean the whole application is PQC ready.');
+  setText('score-title', score == null ? 'NO SCORE AVAILABLE.' : score >= 90 ? 'PQC ADOPTION OBSERVED.' : score >= 50 ? 'MIGRATION IN PROGRESS.' : 'PQC MIGRATION NEEDED.');
+  setText('score-copy', score == null ? 'No TLS or SSH service yielded enough data for a readiness estimate.' : 'Observed PQC key exchange contributes up to 90 points. Measured TLS, certificate, and SSH health contribute up to 10. This estimate covers assessed public services only. Digital signatures and private systems are not included.');
   setText('kex-score', kexScore == null ? 'N/A' : String(kexScore));
   document.querySelector('.story-kex .score-line span').classList.toggle('hidden', kexScore == null);
   setText('kex-title', kexScore == null ? 'NO RESULT AVAILABLE.' : kexScore === 100 ? 'PQC KEY EXCHANGE ON ALL.' : kexScore > 0 ? 'PARTIAL PQC ADOPTION.' : 'NO PQC KEY EXCHANGE OBSERVED.');
