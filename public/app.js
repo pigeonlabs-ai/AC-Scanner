@@ -63,7 +63,7 @@ if (demoMode) {
   document.querySelector('.restart').href = '/?demo=1';
   document.querySelector('.restart').textContent = 'RESTART SAMPLE';
   document.querySelector('.privacy-note').textContent = 'The contact form is inactive in this illustrative demo.';
-  document.querySelector('.cta > p:not(.section-kicker)').textContent = 'In a live scan, visitors can ask Pigeon Labs to assess more of their environment. This illustrative demo does not collect contact details.';
+  document.querySelector('.cta > p:not(.section-kicker)').textContent = 'A public scan cannot see the code you ship tomorrow. Don’t hire another security engineer to keep up. Pigeon Labs tests your application as you ship and helps fix what matters. This illustrative demo does not collect contact details.';
   $('email').disabled = true;
   lead.querySelector('button').textContent = 'DEMO ONLY';
   lead.querySelector('button').disabled = true;
@@ -141,6 +141,7 @@ function render(data) {
   const score = r.readiness_score;
   const kexScore = r.score;
   setText('rail-target', `${data.target.toUpperCase()}${demoMode ? ' · FICTIONAL DEMO' : ''}`);
+  if (!demoMode) document.querySelector('.privacy-note').textContent = `We’ll use your email and scanned domain, ${data.target}, to follow up about application security.`;
   document.title = `${data.target} ${demoMode ? 'Illustrative PQC Demo' : 'PQC Readiness'} | Pigeon Labs`;
   setText('score', score == null ? 'N/A' : String(score));
   document.querySelector('.story-score .score-line span').classList.toggle('hidden', score == null);

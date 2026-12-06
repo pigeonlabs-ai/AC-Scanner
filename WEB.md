@@ -6,8 +6,8 @@ The original AC Scanner remains the scan engine. This addition wraps it in a pub
 
 1. A visitor enters a domain or URL in the Vercel-hosted site. The API normalizes it to a domain and creates a queued row in Supabase. IP inputs and custom ports are intentionally excluded.
 2. The worker claims one job, checks that the root domain resolves only to public addresses, and runs `scan.sh <domain> --web --ssh` in a temporary directory. Discovery is capped at 100 hosts. DNS results containing non-public addresses are excluded.
-3. The worker saves the full CBOM, scan statistics, and a small result summary in Supabase. The site polls by scan ID and presents a public PQC readiness estimate, then the observed PQC key exchange score, HTTPS, SSH, visible surface, a host lineup, selected ports, findings, and a contact form.
-4. Contact requests are saved in `leads`; no email is sent automatically.
+3. The worker saves the full CBOM, scan statistics, and a small result summary in the scanner Supabase project. The site polls by scan ID and presents a public PQC readiness estimate, then the observed PQC key exchange score, HTTPS, SSH, visible surface, a host lineup, selected ports, findings, and a contact form.
+4. The contact form looks up the completed scan and sends the email and scanned domain to the Pigeon Labs website lead API. That API stores the request in its own lead database and handles owner notification. The scanner database stores scan data only.
 
 The headline score is `round(100 × PQC safe assessed endpoints / all assessed HTTPS and SSH endpoints)`. Each assessed endpoint counts once. Classical TLS and certificate health earn no PQC credit, and a missing SSH service does not lower the score. The second screen shows the numerator and denominator behind the percentage. If no endpoint was assessed, the score is unavailable. Digital signatures are not included because the scanner does not yet assess PQC signature adoption. This is a product metric for observed public key exchange, not a NIST score or proof that an entire application is quantum safe. Scan coverage, unassessed services, and private systems remain outside the score. The original scanner's overall security health score remains in the stored report as `security_score` but is not presented as PQC readiness.
 
@@ -15,7 +15,7 @@ The host lineup includes discovered names that did not resolve or yield assessab
 
 ## Setup
 
-1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in its SQL editor.
+1. Create a dedicated scanner Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in its SQL editor. This database holds scans and reports. The existing Pigeon Labs website handles lead storage separately.
 2. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in both Vercel and the worker. Keep the service role key server-side only. See `.env.example`.
 3. Import this repository into Vercel. The root `public/` directory contains the static site and `api/` contains Node functions. No build command or framework preset is needed.
 4. Deploy the worker as a Railway persistent service in a dedicated project with no other services and no public domain. Connect this repository and set `RAILWAY_DOCKERFILE_PATH=Dockerfile.worker`, `SCANNER_BASE_IMAGE` to the licensed upstream scanner image, plus the same Supabase variables. Railway supports long running workers and custom Dockerfile paths. The worker copies the local scanner sources over the base toolchain. For a local build, pass the image using `docker build --build-arg SCANNER_BASE_IMAGE=your_image -f Dockerfile.worker -t pigeon-pqc-worker .`.

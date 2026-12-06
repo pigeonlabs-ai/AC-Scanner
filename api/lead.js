@@ -1,5 +1,8 @@
 import { db, configured } from '../lib/supabase.js';
 
+const LEADS_ENDPOINT = 'https://pigeonlabs.ai/api/leads';
+const SCAN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
   if (!configured()) return res.status(503).json({ error: 'Contact form is not configured yet.' });
@@ -7,12 +10,29 @@ export default async function handler(req, res) {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const scanId = String(req.body?.scanId || '');
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
-  if (!/^[0-9a-f-]{36}$/i.test(scanId)) return res.status(400).json({ error: 'Invalid scan ID.' });
+  if (!SCAN_ID.test(scanId)) return res.status(400).json({ error: 'Invalid scan ID.' });
   try {
-    await db('rpc/submit_lead', { method: 'POST', body: JSON.stringify({ p_scan_id: scanId, p_email: email }) });
+    const scans = await db(`scans?id=eq.${scanId}&select=target,status`);
+    const scan = scans[0];
+    if (!scan || scan.status !== 'completed') return res.status(404).json({ error: 'Completed scan not found.' });
+
+    const response = await fetch(LEADS_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email,
+        source: 'pigeonlabs_pqc_scanner',
+        landingSlug: 'pqc-scanner',
+        notes: `Scanned domain: ${scan.target}\nScan ID: ${scanId}`
+      }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || result?.success !== true) {
+      return res.status(502).json({ error: 'Could not send your request. Please try again.' });
+    }
     return res.status(201).json({ ok: true });
-  } catch (error) {
-    if (/lead limit/i.test(error.message)) return res.status(429).json({ error: 'This report has received enough contact requests.' });
-    return res.status(502).json({ error: 'Could not save your request. Please try again.' });
+  } catch {
+    return res.status(502).json({ error: 'Could not send your request. Please try again.' });
   }
 }

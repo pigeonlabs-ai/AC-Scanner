@@ -18,18 +18,8 @@ create index if not exists scans_queue_idx on public.scans (created_at) where st
 create index if not exists scans_ip_created_idx on public.scans (requester_ip, created_at desc);
 create index if not exists scans_target_created_idx on public.scans (target, created_at desc);
 
-create table if not exists public.leads (
-  id uuid primary key default gen_random_uuid(),
-  scan_id uuid not null references public.scans(id),
-  email text not null,
-  created_at timestamptz not null default now(),
-  unique (scan_id, email)
-);
-
 alter table public.scans enable row level security;
-alter table public.leads enable row level security;
 revoke all on public.scans from anon, authenticated;
-revoke all on public.leads from anon, authenticated;
 
 create or replace function public.submit_scan(p_target text, p_requester_ip text)
 returns uuid language plpgsql security definer set search_path = public as $$
@@ -63,26 +53,7 @@ begin
   ) returning s.*;
 end $$;
 
-create or replace function public.submit_lead(p_scan_id uuid, p_email text)
-returns boolean language plpgsql security definer set search_path = public as $$
-begin
-  perform pg_advisory_xact_lock(hashtext(p_scan_id::text));
-  if not exists (select 1 from public.scans where id = p_scan_id and status = 'completed') then
-    raise exception 'scan not completed';
-  end if;
-  if exists (select 1 from public.leads where scan_id = p_scan_id and email = p_email) then
-    return true;
-  end if;
-  if (select count(*) from public.leads where scan_id = p_scan_id) >= 3 then
-    raise exception 'lead limit reached';
-  end if;
-  insert into public.leads(scan_id, email) values (p_scan_id, p_email);
-  return true;
-end $$;
-
 revoke all on function public.submit_scan(text,text) from public, anon, authenticated;
 revoke all on function public.claim_scan() from public, anon, authenticated;
-revoke all on function public.submit_lead(uuid,text) from public, anon, authenticated;
 grant execute on function public.submit_scan(text,text) to service_role;
 grant execute on function public.claim_scan() to service_role;
-grant execute on function public.submit_lead(uuid,text) to service_role;

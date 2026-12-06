@@ -15,12 +15,12 @@ function response() {
   };
 }
 
-test('scan, result, and lead APIs use the server-side Supabase contract', async () => {
+test('scan results stay in scanner Supabase and contacts reach the Pigeon Labs lead API', async () => {
   const calls = [];
   globalThis.fetch = async (url, options) => {
     calls.push({ url: String(url), options });
     const payload = String(url).includes('submit_scan') ? id :
-      String(url).includes('submit_lead') ? true :
+      String(url).includes('/api/leads') ? { success: true } :
       [{ id, target: 'pigeonlabs.ai', status: 'completed', report: { score: 0 } }];
     return new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
@@ -36,7 +36,28 @@ test('scan, result, and lead APIs use the server-side Supabase contract', async 
   assert.equal(loaded.body.report.score, 0);
 
   const contact = response();
-  await lead({ method: 'POST', body: { email: 'person@example.com', scanId: id } }, contact);
+  await lead({ method: 'POST', body: { email: 'person@example.com', scanId: id, target: 'forged.example' } }, contact);
   assert.equal(contact.code, 201);
-  assert.equal(JSON.parse(calls[2].options.body).p_email, 'person@example.com');
+  assert.match(calls[2].url, /select=target,status/);
+  assert.equal(calls[3].url, 'https://pigeonlabs.ai/api/leads');
+  const submission = JSON.parse(calls[3].options.body);
+  assert.equal(submission.email, 'person@example.com');
+  assert.equal(submission.source, 'pigeonlabs_pqc_scanner');
+  assert.match(submission.notes, /Scanned domain: pigeonlabs\.ai/);
+  assert.doesNotMatch(submission.notes, /forged\.example/);
+});
+
+test('contact submission requires a completed scan', async () => {
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    return new Response(JSON.stringify([{ target: 'pigeonlabs.ai', status: 'running' }]), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  };
+  const contact = response();
+  await lead({ method: 'POST', body: { email: 'person@example.com', scanId: id } }, contact);
+  assert.equal(contact.code, 404);
+  assert.equal(calls.length, 1);
 });
