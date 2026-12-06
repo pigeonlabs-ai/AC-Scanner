@@ -63,7 +63,7 @@ if (demoMode) {
   document.querySelector('.restart').href = '/?demo=1';
   document.querySelector('.restart').textContent = 'RESTART SAMPLE';
   document.querySelector('.privacy-note').textContent = 'Preview only: email will not be sent or saved.';
-  document.querySelector('.cta > p:not(.section-kicker)').textContent = 'In the live site, visitors can ask Pigeon Labs to review their findings. This preview does not send or save email.';
+  document.querySelector('.cta > p:not(.section-kicker)').textContent = 'In the live site, visitors can ask Pigeon Labs to assess more of their environment. This preview does not send or save email.';
   lead.querySelector('button').textContent = 'PREVIEW CONTACT';
 }
 
@@ -141,20 +141,70 @@ function render(data) {
   document.title = `${data.target} PQC Readiness${demoMode ? ' Sample' : ''} | Pigeon Labs`;
   setText('score', score == null ? 'N/A' : String(score));
   document.querySelector('.score-line span').classList.toggle('hidden', score == null);
-  setText('score-title', score == null ? 'NO SCORE AVAILABLE.' : score >= 70 ? 'PQC ADOPTION OBSERVED.' : score >= 35 ? 'PARTIAL PQC ADOPTION.' : score > 0 ? 'EARLY PQC ADOPTION.' : 'NO PQC ADOPTION OBSERVED.');
-  const scoredServices = (r.https?.count || 0) + (r.ssh?.count || 0);
-  setText('score-copy', score == null ? 'No assessable cryptographic services were observed. A broader review may still be needed.' : `This is the scanner’s PQC readiness score for ${scoredServices} observed TLS and SSH service${scoredServices === 1 ? '' : 's'}. It measures hybrid key exchange and PQC signatures, not your entire application.`);
+  setText('score-title', score == null ? 'NO SCORE AVAILABLE.' : score === 100 ? 'PQC KEY EXCHANGE ON ALL.' : score > 0 ? 'PARTIAL PQC ADOPTION.' : 'NO PQC KEY EXCHANGE OBSERVED.');
+  setText('score-copy', score == null ? 'No TLS or SSH service yielded assessable cryptography. An unanswered port is not a passing result.' : `${r.score_safe ?? 0} of ${r.score_assessed ?? 0} assessed HTTPS and SSH endpoints showed PQC safe key exchange. Services with no result do not lower this score. Digital signatures and private systems are not included.`);
   const web = r.https || {};
   setText('https-figure', web.count ? `${web.hybrid}/${web.count}` : 'N/A');
-  setText('https-title', web.count ? 'HYBRID HTTPS ENDPOINTS.' : 'NO HTTPS OBSERVED.');
+  setText('https-title', web.count ? (web.hybrid ? 'HYBRID HTTPS FOUND.' : 'NO HYBRID HTTPS OBSERVED.') : 'NO HTTPS OBSERVED.');
   setText('https-copy', web.count ? `${web.hybrid} of ${web.count} observed HTTPS endpoints use hybrid PQC key exchange. Conventional TLS posture: ${web.score ?? 'unavailable'}/100. That separate score does not measure PQC readiness.` : 'No HTTPS endpoint was assessed. This may mean the service is unavailable, filtered, or outside the scanned ports.');
   const ssh = r.ssh || {};
-  setText('ssh-figure', ssh.count ? `${ssh.count}` : 'N/A');
-  setText('ssh-title', ssh.count ? 'SSH ENDPOINTS OBSERVED.' : 'NO SSH OBSERVED.');
-  setText('ssh-copy', ssh.count ? `The scanner observed ${ssh.count} SSH endpoint${ssh.count === 1 ? '' : 's'}. SSH security posture score: ${ssh.score ?? 'unavailable'}/100.` : 'No SSH service was observed on the scanned ports. That is not evidence that SSH is absent everywhere.');
+  setText('ssh-figure', ssh.count ? `${ssh.pqc_safe ?? 0}/${ssh.count}` : 'N/A');
+  setText('ssh-title', ssh.count ? 'SSH WITH PQC KEY EXCHANGE.' : 'NO SSH OBSERVED.');
+  setText('ssh-copy', ssh.count ? `${ssh.pqc_safe ?? 0} of ${ssh.count} observed SSH endpoints offered a PQC safe key exchange option. Conventional SSH posture: ${ssh.score ?? 'unavailable'}/100.` : 'No SSH service was observed on the selected ports. Its absence does not lower the PQC score.');
   setText('surface-figure', String(r.assets ?? 0));
   setText('surface-title', (r.assets || 0) === 1 ? 'SERVICE OBSERVED.' : 'SERVICES OBSERVED.');
-  setText('surface-copy', `The scan discovered ${r.subdomains ?? 0} subdomain${r.subdomains === 1 ? '' : 's'} and assessed ${r.assets ?? 0} exposed service${r.assets === 1 ? '' : 's'}. Results reflect the public surface visible at scan time.`);
+  const discoveredCount = r.hosts?.length ?? r.subdomains ?? 0;
+  setText('surface-copy', `The scan discovered ${discoveredCount} host${discoveredCount === 1 ? '' : 's'} and recorded ${r.assets ?? 0} service result${r.assets === 1 ? '' : 's'}. The next screens show each host and the selected ports.`);
+  const hosts = r.hosts || [];
+  setText('host-count', String(hosts.length).padStart(2, '0'));
+  const hostList = $('host-list');
+  hostList.replaceChildren();
+  for (const [index, host] of hosts.entries()) {
+    const row = document.createElement('li');
+    const number = document.createElement('span');
+    number.className = 'host-index';
+    number.textContent = String(index + 1).padStart(2, '0');
+    const name = document.createElement('strong');
+    name.className = 'host-name';
+    name.textContent = host.host;
+    const measure = document.createElement('div');
+    measure.className = 'host-measure';
+    const ratio = document.createElement('span');
+    ratio.className = 'host-ratio';
+    ratio.textContent = host.assessed ? `${host.pqc_safe}/${host.assessed} PQC KEY EXCHANGE` : 'NO CRYPTO DATA';
+    const track = document.createElement('span');
+    track.className = 'host-track';
+    const fill = document.createElement('span');
+    fill.style.width = `${host.score ?? 0}%`;
+    track.append(fill);
+    measure.append(ratio, track);
+    const status = document.createElement('span');
+    status.className = 'host-status';
+    status.textContent = !host.resolved ? 'NO DNS' : !host.assessed ? 'NOT ASSESSED' : host.score === 100 ? 'PQC OBSERVED' : host.score > 0 ? 'PARTIAL' : 'CLASSICAL';
+    row.append(number, name, measure, status);
+    hostList.append(row);
+  }
+  const ports = r.ports || [];
+  setText('port-count', String(ports.length).padStart(2, '0'));
+  const resolved = ports[0]?.resolved_hosts ?? 0;
+  setText('port-copy', `${ports.length} ports were selected across ${resolved} resolved host${resolved === 1 ? '' : 's'}. Here is where a service responded.`);
+  const portList = $('port-list');
+  portList.replaceChildren();
+  for (const port of ports) {
+    const row = document.createElement('div');
+    row.className = 'port-row';
+    const number = document.createElement('strong');
+    number.className = 'port-number';
+    number.textContent = port.port;
+    const kind = document.createElement('span');
+    kind.className = 'port-type';
+    kind.textContent = port.protocol;
+    const observed = document.createElement('span');
+    observed.className = 'port-observed';
+    observed.textContent = `SERVICE ON ${port.observed_hosts} OF ${port.resolved_hosts} HOST${port.resolved_hosts === 1 ? '' : 'S'}`;
+    row.append(number, kind, observed);
+    portList.append(row);
+  }
   setText('next-copy', r.issues?.length ? 'These are the first migration targets identified by the scan. A broader review can account for systems this scan cannot see.' : 'No priority findings were generated from the observed services. A full review can still uncover gaps outside this scan.');
   const list = $('issue-list');
   list.replaceChildren();
@@ -191,11 +241,13 @@ lead.addEventListener('submit', async event => {
 });
 
 const progress = {
-  'score-section': '01 / 05 · READINESS',
-  'https-section': '02 / 05 · HTTPS',
-  'ssh-section': '03 / 05 · SSH',
-  'surface-section': '04 / 05 · SURFACE',
-  'next-section': '05 / 05 · FINDINGS',
+  'score-section': '01 / 07 · SCORE',
+  'https-section': '02 / 07 · HTTPS',
+  'ssh-section': '03 / 07 · SSH',
+  'surface-section': '04 / 07 · SURFACE',
+  'hosts-section': '05 / 07 · HOSTS',
+  'ports-section': '06 / 07 · PORTS',
+  'next-section': '07 / 07 · FINDINGS',
   contact: 'NEXT STEP · CONTACT'
 };
 const observer = new IntersectionObserver(entries => {

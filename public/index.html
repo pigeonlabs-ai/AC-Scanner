@@ -41,14 +41,14 @@
     </section>
 
     <div id="results" class="results hidden">
-      <div class="results-rail"><span id="rail-target"></span><span id="rail-progress">01 / 05 · READINESS</span></div>
+      <div class="results-rail"><span id="rail-target"></span><span id="rail-progress">01 / 07 · SCORE</span></div>
       <section class="story story-score" id="score-section">
         <div class="story-inner">
-          <p class="section-kicker">YOUR READINESS SCORE</p>
+          <p class="section-kicker">OBSERVED PQC KEY EXCHANGE</p>
           <div class="score-line"><strong id="score">N/A</strong><span>/ 100</span></div>
           <h2 id="score-title" tabindex="-1">READINESS RESULT.</h2>
           <p id="score-copy" class="story-copy"></p>
-          <div class="story-bottom"><span>01 / 05</span><span>NEXT: HTTPS ↓</span></div>
+          <div class="story-bottom"><span>01 / 07</span><span>NEXT: HTTPS ↓</span></div>
         </div>
       </section>
 
@@ -58,7 +58,7 @@
           <div class="story-figure" id="https-figure">N/A</div>
           <h2 id="https-title">WEB ENCRYPTION.</h2>
           <p id="https-copy" class="story-copy"></p>
-          <div class="story-bottom"><span>02 / 05</span><span>NEXT: SSH ↓</span></div>
+          <div class="story-bottom"><span>02 / 07</span><span>NEXT: SSH ↓</span></div>
         </div>
       </section>
 
@@ -68,7 +68,7 @@
           <div class="story-figure" id="ssh-figure">N/A</div>
           <h2 id="ssh-title">REMOTE ACCESS EXPOSED.</h2>
           <p id="ssh-copy" class="story-copy"></p>
-          <div class="story-bottom"><span>03 / 05</span><span>NEXT: SURFACE ↓</span></div>
+          <div class="story-bottom"><span>03 / 07</span><span>NEXT: SURFACE ↓</span></div>
         </div>
       </section>
 
@@ -78,7 +78,28 @@
           <div class="story-figure" id="surface-figure">N/A</div>
           <h2 id="surface-title">SERVICES OBSERVED.</h2>
           <p id="surface-copy" class="story-copy"></p>
-          <div class="story-bottom"><span>04 / 05</span><span>NEXT: FINDINGS ↓</span></div>
+          <div class="story-bottom"><span>04 / 07</span><span>NEXT: HOSTS ↓</span></div>
+        </div>
+      </section>
+
+      <section class="story story-hosts" id="hosts-section">
+        <div class="story-inner">
+          <p class="section-kicker">YOUR DOMAIN LINEUP</p>
+          <div class="playlist-heading"><h2>HOSTS WE<br>CHECKED.</h2><strong id="host-count">00</strong></div>
+          <p class="story-copy playlist-copy">One domain can lead to many public hosts. Here is what the scan observed on each one.</p>
+          <ol id="host-list" class="host-list" aria-label="Discovered hosts and their PQC results"></ol>
+          <div class="story-bottom"><span>05 / 07</span><span>NEXT: PORTS ↓</span></div>
+        </div>
+      </section>
+
+      <section class="story story-ports" id="ports-section">
+        <div class="story-inner">
+          <p class="section-kicker">YOUR SCAN SCOPE</p>
+          <div class="port-heading"><strong id="port-count">00</strong><h2>PORTS<br>SELECTED.</h2></div>
+          <p id="port-copy" class="story-copy"></p>
+          <div id="port-list" class="port-list" aria-label="Ports selected for this scan"></div>
+          <p class="scope-note">A missing response does not prove a port is closed. Other ports and private services are outside this scan.</p>
+          <div class="story-bottom"><span>06 / 07</span><span>NEXT: FINDINGS ↓</span></div>
         </div>
       </section>
 
@@ -88,14 +109,14 @@
           <h2>WHAT TO CHANGE<br><span>FIRST.</span></h2>
           <p id="next-copy" class="story-copy"></p>
           <div id="issue-list" class="issue-list"></div>
-          <div class="story-bottom"><span>05 / 05</span><span>NEXT: CONTACT ↓</span></div>
+          <div class="story-bottom"><span>07 / 07</span><span>NEXT: CONTACT ↓</span></div>
         </div>
       </section>
 
       <section class="cta" id="contact">
         <p class="section-kicker">GET HELP WITH THE RESULTS</p>
-        <h2>PLAN YOUR<br><span>PQC MIGRATION.</span></h2>
-        <p>Want a human to walk through the findings and help you plan the migration? Leave your email and we’ll reach out.</p>
+        <h2>SEE THE<br><span>WHOLE PICTURE.</span></h2>
+        <p>This scan covers selected public ports and discovered hosts. Want help assessing other ports, private services, and your migration plan? Leave your email and we’ll reach out.</p>
         <form id="lead-form" class="lead-form"><label for="email">WORK EMAIL</label><div class="input-row"><input id="email" type="email" name="email" placeholder="you@company.com" autocomplete="email" spellcheck="false" required><button type="submit">GET HELP</button></div><input class="honeypot" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="privacy-note">We’ll use your email only to follow up about this scan.</p><p id="lead-message" role="status"></p></form>
         <a class="restart" href="/">SCAN ANOTHER DOMAIN</a>
       </section>

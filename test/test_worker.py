@@ -20,7 +20,32 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(report["score"], 0)
         self.assertEqual(report["security_score"], 61)
         self.assertEqual(report["https"]["count"], 2)
+        self.assertEqual(report["score_assessed"], 2)
+        self.assertEqual(len(report["ports"]), 5)
         self.assertGreater(len(report["issues"]), 0)
+
+    def test_score_counts_only_assessed_services_and_includes_ssh(self):
+        stats = {"scan_info": {"domain": "scan.example.org", "scan_ports": "22,80,443"}}
+        tls = {"asset": {"host": "scan.example.org", "port": 443}, "tls_enabled": True,
+               "probe_status": "success", "key_exchange": {"pqc_hybrid": True}}
+        ssh = {"asset": {"host": "ssh.scan.example.org", "port": 22}, "ssh_banner": "SSH-2.0",
+               "probe_status": "success", "key_exchange": {"pqc_safe_count": 1}}
+        filtered = {"asset": {"host": "scan.example.org", "port": 22},
+                    "probe_status": "filtered", "key_exchange": {"pqc_safe_count": 0}}
+        report = worker.summarize({"assets": [tls, ssh, filtered]}, stats,
+                                  ["scan.example.org", "ssh.scan.example.org", "missing.scan.example.org"],
+                                  ["scan.example.org", "ssh.scan.example.org"])
+        self.assertEqual(report["score"], 100)
+        self.assertEqual(report["score_assessed"], 2)
+        self.assertEqual(report["ssh"]["pqc_safe"], 1)
+        self.assertEqual(report["ports"][0]["observed_hosts"], 1)
+        missing = next(host for host in report["hosts"] if host["host"] == "missing.scan.example.org")
+        self.assertIsNone(missing["score"])
+        self.assertFalse(missing["resolved"])
+
+        no_ssh = worker.summarize({"assets": [tls, filtered]}, stats)
+        self.assertEqual(no_ssh["score"], 100)
+        self.assertEqual(no_ssh["score_assessed"], 1)
 
     def test_public_dns_filter(self):
         records = '\n'.join([

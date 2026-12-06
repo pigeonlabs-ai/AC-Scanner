@@ -2,6 +2,8 @@
   "target": "qubitac.com",
   "report": {
     "score": 0,
+    "score_safe": 0,
+    "score_assessed": 2,
     "security_score": 61,
     "https": {
       "count": 2,
@@ -10,6 +12,7 @@
     },
     "ssh": {
       "count": 0,
+      "pqc_safe": 0,
       "score": null
     },
     "certificates": {
@@ -17,6 +20,61 @@
     },
     "assets": 4,
     "subdomains": 2,
+    "hosts": [
+      {
+        "host": "qubitac.com",
+        "resolved": true,
+        "services": 2,
+        "assessed": 1,
+        "pqc_safe": 0,
+        "score": 0
+      },
+      {
+        "host": "www.qubitac.com",
+        "resolved": true,
+        "services": 2,
+        "assessed": 1,
+        "pqc_safe": 0,
+        "score": 0
+      }
+    ],
+    "ports": [
+      {
+        "port": 80,
+        "protocol": "WEB",
+        "resolved_hosts": 2,
+        "observed_hosts": 2,
+        "assessed_hosts": 0
+      },
+      {
+        "port": 443,
+        "protocol": "WEB",
+        "resolved_hosts": 2,
+        "observed_hosts": 2,
+        "assessed_hosts": 2
+      },
+      {
+        "port": 8080,
+        "protocol": "WEB",
+        "resolved_hosts": 2,
+        "observed_hosts": 0,
+        "assessed_hosts": 0
+      },
+      {
+        "port": 8443,
+        "protocol": "WEB",
+        "resolved_hosts": 2,
+        "observed_hosts": 0,
+        "assessed_hosts": 0
+      },
+      {
+        "port": 9443,
+        "protocol": "WEB",
+        "resolved_hosts": 2,
+        "observed_hosts": 0,
+        "assessed_hosts": 0
+      }
+    ],
     "issues": [
       {
         "title": "Classical TLS key exchange",
@@ -27,7 +85,7 @@
         "detail": "www.qubitac.com has no observed hybrid PQC key exchange."
       }
     ],
-    "method": "AC Scanner web and SSH discovery; PQC readiness is the scanner's 70% key exchange / 30% signature score.",
+    "method": "Observed PQC key exchange adoption across assessed HTTPS and SSH endpoints. Signature readiness is not scored.",
     "generated_at": "2026-03-17T21:58:49.314729+00:00"
   },
   "sample": true

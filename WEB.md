@@ -6,10 +6,12 @@ The original AC Scanner remains the scan engine. This addition wraps it in a pub
 
 1. A visitor enters a domain or URL in the Vercel-hosted site. The API normalizes it to a domain and creates a queued row in Supabase. IP inputs and custom ports are intentionally excluded.
 2. The worker claims one job, checks that the root domain resolves only to public addresses, and runs `scan.sh <domain> --web --ssh` in a temporary directory. Discovery is capped at 100 hosts. DNS results containing non-public addresses are excluded.
-3. The worker saves the full CBOM, scan statistics, and a small result summary in Supabase. The site polls by scan ID and presents the readiness score first, then HTTPS, SSH, visible surface, findings, and a contact form.
+3. The worker saves the full CBOM, scan statistics, and a small result summary in Supabase. The site polls by scan ID and presents an observed PQC key exchange score, HTTPS, SSH, visible surface, a host lineup, selected ports, findings, and a contact form.
 4. Contact requests are saved in `leads`; no email is sent automatically.
 
-The readiness score comes from AC Scanner's PQC component (70% hybrid key exchange, 30% signature). It is distinct from the scanner's general security health score. A blank score means no assessable TLS or SSH service was observed. The scan is a point-in-time public exposure assessment, not proof that an entire application is quantum safe.
+The website score is the percentage of assessed HTTPS and SSH endpoints with observed PQC safe key exchange. A missing SSH service does not lower it. Digital signatures are not included in this score because the scanner currently fixes its signature component at zero. The full CBOM retains the original scanner score for reference. A blank website score means no assessable TLS or SSH service was observed. The scan is a point in time public exposure assessment, not proof that an entire application is quantum safe.
+
+The host lineup includes discovered names that did not resolve or yield assessable cryptography, clearly marked as such. The selected ports screen reports where a service responded across resolved hosts. A missing response does not prove a port is closed. The sample report reflects a historical web scan with five selected ports; the live worker selects five web ports and two SSH ports.
 
 ## Setup
 

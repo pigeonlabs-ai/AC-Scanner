@@ -30,12 +30,54 @@ def db(path, method="GET", payload=None, prefer=None):
         return json.loads(raw) if raw else None
 
 
-def summarize(cbom, stats):
+def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
     assets = cbom.get("assets") or []
     https = [a for a in assets if a.get("tls_enabled") and not a.get("ssh_banner")]
     ssh = [a for a in assets if a.get("ssh_banner") or a.get("ssh_version")]
-    hybrid = [a for a in https if (a.get("key_exchange") or {}).get("pqc_hybrid")]
+    hybrid = [a for a in https if (a.get("key_exchange") or {}).get("pqc_safe") or (a.get("key_exchange") or {}).get("pqc_hybrid")]
+    safe_ssh = [a for a in ssh if (a.get("key_exchange") or {}).get("pqc_safe_count", 0) > 0]
+    assessed = len(https) + len(ssh)
+    safe = len(hybrid) + len(safe_ssh)
     components = (cbom.get("scoring") or {}).get("components") or {}
+    discovered = set(discovered_hosts or [])
+    resolved = set(resolved_hosts or [])
+    discovered.update((a.get("asset") or {}).get("host") or a.get("_host") for a in assets)
+    discovered.discard(None)
+    target = (stats.get("scan_info") or {}).get("domain")
+    if target:
+        discovered.add(target)
+    if resolved_hosts is None:
+        resolved = set(discovered)
+    by_host = {}
+    for host in discovered:
+        records = [a for a in assets if ((a.get("asset") or {}).get("host") or a.get("_host")) == host]
+        crypto = [a for a in records if a in https or a in ssh]
+        pqc = sum(a in hybrid or a in safe_ssh for a in crypto)
+        by_host[host] = {
+            "host": host,
+            "resolved": host in resolved,
+            "services": len(records),
+            "assessed": len(crypto),
+            "pqc_safe": pqc,
+            "score": round(pqc / len(crypto) * 100) if crypto else None,
+        }
+    hosts = [by_host[host] for host in sorted(by_host, key=lambda h: (h != target, h))]
+    scan_ports = (stats.get("scan_info") or {}).get("scan_ports", "")
+    ports = []
+    for token in str(scan_ports).split(","):
+        if not token.strip().isdigit():
+            continue
+        port = int(token.strip())
+        if not 1 <= port <= 65535 or any(item["port"] == port for item in ports):
+            continue
+        records = [a for a in assets if int((a.get("asset") or {}).get("port") or a.get("_port") or 0) == port]
+        observed = {((a.get("asset") or {}).get("host") or a.get("_host")) for a in records
+                    if a.get("probe_status") not in ("filtered", "closed", "timeout", "error", "unreachable", "no_ssh_banner")}
+        observed.discard(None)
+        ports.append({"port": port, "protocol": "SSH" if port in (22, 2222) else "WEB",
+                      "resolved_hosts": len(resolved), "observed_hosts": len(observed),
+                      "assessed_hosts": len({((a.get("asset") or {}).get("host") or a.get("_host")) for a in records if a in https or a in ssh})})
+    ports.sort(key=lambda item: item["port"])
     issues = []
     for a in https:
         host = (a.get("asset") or {}).get("host") or a.get("_host")
@@ -49,15 +91,19 @@ def summarize(cbom, stats):
     if not assets:
         issues.append({"title": "No services observed", "detail": "The scanner could not assess exposed services for this target."})
     return {
-        "score": components.get("pqc", {}).get("score") if https or ssh else None,
+        "score": round(safe / assessed * 100) if assessed else None,
+        "score_safe": safe,
+        "score_assessed": assessed,
         "security_score": (cbom.get("scoring") or {}).get("health_score") if https or ssh else None,
         "https": {"count": len(https), "hybrid": len(hybrid), "score": components.get("tls", {}).get("score")},
-        "ssh": {"count": len(ssh), "score": components.get("ssh", {}).get("score")},
+        "ssh": {"count": len(ssh), "pqc_safe": len(safe_ssh), "score": components.get("ssh", {}).get("score")},
         "certificates": {"score": components.get("cert", {}).get("score")},
         "assets": len(assets),
         "subdomains": (stats.get("statistics") or {}).get("subdomains", 0),
+        "hosts": hosts,
+        "ports": ports,
         "issues": issues[:8],
-        "method": "AC Scanner web and SSH discovery; PQC readiness is the scanner's 70% key exchange / 30% signature score.",
+        "method": "Observed PQC key exchange adoption across assessed HTTPS and SSH endpoints. Signature readiness is not scored.",
         "generated_at": cbom.get("generated_at")
     }
 
@@ -98,7 +144,12 @@ def run_scan(row):
         cbom = json.loads(cbom_path.read_text())
         stats_path = cbom_path.parent.parent / "reports" / "scan_stats.json"
         stats = json.loads(stats_path.read_text()) if stats_path.exists() else {}
-        return summarize(cbom, stats), cbom, stats
+        output_dir = cbom_path.parent.parent
+        discovered_path = output_dir / "raw" / "subdomains.txt"
+        resolved_path = output_dir / "live" / "domains.txt"
+        discovered_hosts = discovered_path.read_text().splitlines() if discovered_path.exists() else []
+        resolved_hosts = resolved_path.read_text().splitlines() if resolved_path.exists() else []
+        return summarize(cbom, stats, discovered_hosts, resolved_hosts), cbom, stats
 
 
 def main():
