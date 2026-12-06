@@ -34,19 +34,15 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
     assets = cbom.get("assets") or []
     https = [a for a in assets if a.get("tls_enabled") and not a.get("ssh_banner")]
     ssh = [a for a in assets if a.get("ssh_banner") or a.get("ssh_version")]
-    hybrid = [a for a in https if (a.get("key_exchange") or {}).get("pqc_safe") or (a.get("key_exchange") or {}).get("pqc_hybrid")]
-    safe_ssh = [a for a in ssh if (a.get("key_exchange") or {}).get("pqc_safe_count", 0) > 0]
-    assessed = len(https) + len(ssh)
+    assessed_https = [a for a in https if any(isinstance((a.get("key_exchange") or {}).get(key), bool)
+                     for key in ("pqc_safe", "pqc_hybrid"))]
+    assessed_ssh = [a for a in ssh if isinstance((a.get("key_exchange") or {}).get("pqc_safe_count"), int)]
+    hybrid = [a for a in assessed_https if (a.get("key_exchange") or {}).get("pqc_safe") or (a.get("key_exchange") or {}).get("pqc_hybrid")]
+    safe_ssh = [a for a in assessed_ssh if (a.get("key_exchange") or {}).get("pqc_safe_count", 0) > 0]
+    assessed = len(assessed_https) + len(assessed_ssh)
     safe = len(hybrid) + len(safe_ssh)
     components = (cbom.get("scoring") or {}).get("components") or {}
-    hygiene = [components.get("tls", {}).get("score"), components.get("cert", {}).get("score")]
-    if ssh:
-        hygiene.append(components.get("ssh", {}).get("score"))
-    hygiene = [score for score in hygiene if isinstance(score, (int, float)) and 0 <= score <= 100]
-    readiness = None
-    if assessed:
-        kex_fraction = safe / assessed
-        readiness = round(kex_fraction * 90 + sum(hygiene) / len(hygiene) * 0.1) if hygiene else round(kex_fraction * 90)
+    readiness = round(safe / assessed * 100) if assessed else None
     discovered = set(discovered_hosts or [])
     resolved = set(resolved_hosts or [])
     discovered.update((a.get("asset") or {}).get("host") or a.get("_host") for a in assets)
@@ -59,7 +55,7 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
     by_host = {}
     for host in discovered:
         records = [a for a in assets if ((a.get("asset") or {}).get("host") or a.get("_host")) == host]
-        crypto = [a for a in records if a in https or a in ssh]
+        crypto = [a for a in records if a in assessed_https or a in assessed_ssh]
         pqc = sum(a in hybrid or a in safe_ssh for a in crypto)
         by_host[host] = {
             "host": host,
@@ -84,35 +80,37 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
         observed.discard(None)
         ports.append({"port": port, "protocol": "SSH" if port in (22, 2222) else "WEB",
                       "resolved_hosts": len(resolved), "observed_hosts": len(observed),
-                      "assessed_hosts": len({((a.get("asset") or {}).get("host") or a.get("_host")) for a in records if a in https or a in ssh})})
+                      "assessed_hosts": len({((a.get("asset") or {}).get("host") or a.get("_host")) for a in records if a in assessed_https or a in assessed_ssh})})
     ports.sort(key=lambda item: item["port"])
     issues = []
+    for a in assessed_https:
+        host = (a.get("asset") or {}).get("host") or a.get("_host")
+        if not ((a.get("key_exchange") or {}).get("pqc_safe") or (a.get("key_exchange") or {}).get("pqc_hybrid")):
+            issues.append({"title": "Classical TLS key exchange", "detail": f"{host} has no observed hybrid PQC key exchange."})
     for a in https:
         host = (a.get("asset") or {}).get("host") or a.get("_host")
-        if not (a.get("key_exchange") or {}).get("pqc_hybrid"):
-            issues.append({"title": "Classical TLS key exchange", "detail": f"{host} has no observed hybrid PQC key exchange."})
         cert = a.get("certificate") or {}
         if cert.get("has_issues"):
             issues.append({"title": "Certificate needs attention", "detail": f"{host} has a certificate issue."})
-    if ssh and not any((a.get("key_exchange") or {}).get("pqc_safe_count", 0) > 0 for a in ssh):
+    if assessed_ssh and not safe_ssh:
         issues.append({"title": "SSH migration opportunity", "detail": "No observed SSH endpoint uses PQC-safe key exchange."})
     if not assets:
         issues.append({"title": "No services observed", "detail": "The scanner could not assess exposed services for this target."})
     return {
         "readiness_score": readiness,
-        "score": round(safe / assessed * 100) if assessed else None,
+        "score": readiness,
         "score_safe": safe,
         "score_assessed": assessed,
         "security_score": (cbom.get("scoring") or {}).get("health_score") if https or ssh else None,
-        "https": {"count": len(https), "hybrid": len(hybrid), "score": components.get("tls", {}).get("score")},
-        "ssh": {"count": len(ssh), "pqc_safe": len(safe_ssh), "score": components.get("ssh", {}).get("score")},
+        "https": {"count": len(https), "assessed": len(assessed_https), "hybrid": len(hybrid), "score": components.get("tls", {}).get("score")},
+        "ssh": {"count": len(ssh), "assessed": len(assessed_ssh), "pqc_safe": len(safe_ssh), "score": components.get("ssh", {}).get("score")},
         "certificates": {"score": components.get("cert", {}).get("score")},
         "assets": len(assets),
         "subdomains": (stats.get("statistics") or {}).get("subdomains", 0),
         "hosts": hosts,
         "ports": ports,
         "issues": issues[:8],
-        "method": "Public PQC readiness estimate: 90 points for observed PQC safe key exchange and up to 10 for measured TLS, certificate, and SSH hygiene. Missing services are excluded. Signatures and private systems are not scored.",
+        "method": "Observed public PQC key exchange score: assessed HTTPS and SSH endpoints with PQC safe key exchange divided by all assessed HTTPS and SSH endpoints. Classical TLS and certificate health earn no PQC credit. Unassessed services, digital signatures, and private systems are outside the score.",
         "generated_at": cbom.get("generated_at")
     }
 

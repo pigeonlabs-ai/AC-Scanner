@@ -17,10 +17,11 @@ class WorkerTests(unittest.TestCase):
         cbom = json.loads((sample / "cbom" / "crypto-bom.json").read_text())
         stats = json.loads((sample / "reports" / "scan_stats.json").read_text())
         report = worker.summarize(cbom, stats)
-        self.assertEqual(report["readiness_score"], 10)
+        self.assertEqual(report["readiness_score"], 0)
         self.assertEqual(report["score"], 0)
         self.assertEqual(report["security_score"], 61)
         self.assertEqual(report["https"]["count"], 2)
+        self.assertEqual(report["https"]["assessed"], 2)
         self.assertEqual(report["score_assessed"], 2)
         self.assertEqual(len(report["ports"]), 5)
         self.assertGreater(len(report["issues"]), 0)
@@ -54,9 +55,22 @@ class WorkerTests(unittest.TestCase):
 
         classical = worker.summarize({"assets": [{**tls, "key_exchange": {"pqc_hybrid": False}}],
                                       "scoring": scoring}, stats)
-        self.assertEqual(classical["readiness_score"], 10)
+        self.assertEqual(classical["readiness_score"], 0)
         unknown_hygiene = worker.summarize({"assets": [tls]}, stats)
-        self.assertEqual(unknown_hygiene["readiness_score"], 90)
+        self.assertEqual(unknown_hygiene["readiness_score"], 100)
+
+        partial = worker.summarize({"assets": [tls, {**tls, "asset": {"host": "other.example.org", "port": 443},
+                                               "key_exchange": {"pqc_hybrid": False}}]}, stats)
+        self.assertEqual(partial["readiness_score"], 50)
+
+        unknown = worker.summarize({"assets": [tls, {**tls, "asset": {"host": "unknown.example.org", "port": 443},
+                                               "key_exchange": {}}]}, stats)
+        self.assertEqual(unknown["readiness_score"], 100)
+        self.assertEqual(unknown["score_assessed"], 1)
+        self.assertEqual(unknown["https"]["count"], 2)
+        self.assertEqual(unknown["https"]["assessed"], 1)
+        unassessed = worker.summarize({"assets": [{**tls, "key_exchange": {}}]}, stats)
+        self.assertIsNone(unassessed["readiness_score"])
 
     def test_public_dns_filter(self):
         records = '\n'.join([
