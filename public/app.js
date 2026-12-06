@@ -147,7 +147,7 @@ function render(data) {
   const web = r.https || {};
   setText('https-figure', web.count ? `${web.hybrid}/${web.count}` : '—');
   setText('https-title', web.count ? 'HYBRID HTTPS ENDPOINTS.' : 'NO HTTPS OBSERVED.');
-  setText('https-copy', web.count ? `${web.hybrid} of ${web.count} observed HTTPS endpoints use hybrid post-quantum key exchange. TLS posture score: ${web.score ?? 'unavailable'}/100.` : 'No HTTPS endpoint was assessed. This may mean the service is unavailable, filtered, or outside the scanned ports.');
+  setText('https-copy', web.count ? `${web.hybrid} of ${web.count} observed HTTPS endpoints use hybrid post-quantum key exchange. Conventional TLS posture: ${web.score ?? 'unavailable'}/100. That separate score does not measure PQC readiness.` : 'No HTTPS endpoint was assessed. This may mean the service is unavailable, filtered, or outside the scanned ports.');
   const ssh = r.ssh || {};
   setText('ssh-figure', ssh.count ? `${ssh.count}` : '—');
   setText('ssh-title', ssh.count ? 'SSH ENDPOINTS OBSERVED.' : 'NO SSH OBSERVED.');
