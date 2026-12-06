@@ -35,11 +35,10 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .email-button { display: inline-flex; justify-content: center; align-items: center; min-height: 34px; padding: .4rem .75rem; border: 2px solid #090909; border-radius: 8px; background: #090909; color: var(--paper); box-shadow: 4px 4px 0 #ef4444; font: 600 .75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-decoration: none; white-space: nowrap; transition: transform 160ms ease, box-shadow 160ms ease; }
 .email-button:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #ef4444; }
 .email-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
-.demo-banner { max-width: 790px; border-top: 1px solid #777; border-bottom: 1px solid #777; color: var(--paper); padding: 14px 0; margin: 0 0 26px; font-size: .875rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 
 .hero { min-height: calc(100svh - 62px); display: grid; place-items: center; padding: 40px clamp(22px, 4vw, 72px); background: var(--paper); overflow: hidden; border-bottom: 1px solid var(--rule); }
 .hero-inner { width: 100%; text-align: center; }
-.hero h1, .prelude h2, .waiting h2, .story h2, .cta h2 { font-family: Inter, Arial, sans-serif; font-weight: 900; letter-spacing: -.085em; line-height: .88; margin: 0; text-transform: uppercase; }
+.hero h1, .waiting h2, .story h2, .cta h2 { font-family: Inter, Arial, sans-serif; font-weight: 900; letter-spacing: -.085em; line-height: .88; margin: 0; text-transform: uppercase; }
 .hero h1 { font-size: clamp(4.3rem, 7.5vw, 12rem); line-height: .95; letter-spacing: -.065em; text-wrap: balance; }
 .hero .scan-form { width: min(100%, 650px); margin: clamp(38px, 6vh, 70px) auto 0; text-align: left; }
 .hero .input-row { border: 2px solid var(--ink); }
@@ -60,15 +59,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .scan-form .input-row button[aria-busy="true"]::after { content: ''; display: inline-block; width: 12px; height: 12px; margin-left: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: middle; animation: spin .7s linear infinite; }
 .form-message { font-size: .88rem; color: #d4d4d4; margin: 10px 0 0; min-height: 1.5em; }
 
-.prelude { min-height: 100svh; background: var(--ink); color: var(--paper); padding: clamp(90px, 13vh, 160px) clamp(22px, 4vw, 72px); display: flex; flex-direction: column; justify-content: center; }
 .section-kicker { margin: 0 0 28px; }
-.prelude h2 { font-size: clamp(3rem, 7.5vw, 8.5rem); }
-.prelude h2 span, .waiting h2 span, .story-next h2 span, .cta h2 span { color: inherit; }
-.prelude-copy { font-size: clamp(1.1rem, 1.8vw, 1.6rem); line-height: 1.4; max-width: 760px; margin: 35px 0 42px; }
-.prelude-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(20px, 3vw, 56px); border-top: 1px solid #777; }
-.prelude-grid div { display: block; padding: 24px 0 30px; border-bottom: 1px solid #777; }
-.prelude-grid strong { display: block; font: 900 clamp(1.2rem, 2vw, 1.8rem)/1 Inter, Arial, sans-serif; letter-spacing: -.05em; margin-bottom: 14px; }
-.prelude-grid span { display: block; max-width: 290px; font-size: 1rem; font-weight: 500; line-height: 1.4; color: #d4d4d4; }
+.waiting h2 span, .story-next h2 span, .cta h2 span { color: inherit; }
 
 .waiting { min-height: 90svh; background: var(--ink); color: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 22px; }
 .waiting h2 { font-size: clamp(3.5rem, 8vw, 9rem); }
@@ -127,9 +119,6 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
   .hero .input-row { flex-direction: row; }
   .hero .input-row input { min-height: 60px; padding: 13px 15px; }
   .hero .input-row button { min-height: 60px; width: 60px; flex: none; }
-  .prelude-grid { grid-template-columns: 1fr; gap: 0; }
-  .prelude-grid div { display: grid; grid-template-columns: 95px 1fr; gap: 14px; padding: 20px 0; }
-  .prelude-grid strong { margin: 0; font-size: 1.1rem; }
   .story h2 { font-size: clamp(3.2rem, 10vw, 5.5rem); }
   .score-line strong { font-size: clamp(7.5rem, 35vw, 17rem); }
   .story-figure { font-size: clamp(8rem, 43vw, 17rem); }
@@ -138,8 +127,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
   .cta h2 { font-size: clamp(3.1rem, 10vw, 5.5rem); }
   .results-rail { font-size: .75rem; }
   .results-rail span:first-child { max-width: 51%; }
-  .story-bottom, .demo-banner { font-size: .75rem; }
-  .demo-banner { line-height: 1.3; }
+  .story-bottom { font-size: .75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

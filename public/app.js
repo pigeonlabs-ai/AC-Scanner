@@ -55,7 +55,6 @@ async function loadSample() {
 }
 
 if (demoMode) {
-  show('demo-banner');
   $('target').value = 'qubitac.com';
   $('target').readOnly = true;
   form.querySelector('label').textContent = 'Sample domain';
