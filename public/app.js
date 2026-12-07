@@ -261,11 +261,12 @@ function render(data) {
   setText('ssh-figure', assessedSsh ? `${ssh.pqc_safe ?? 0}/${assessedSsh}` : 'N/A');
   setText('ssh-title', assessedSsh ? 'SSH WITH PQC KEY EXCHANGE.' : ssh.count ? 'PQC STATUS UNKNOWN.' : 'NO SSH OBSERVED.');
   setText('ssh-copy', demoMode ? 'This fictional example has no SSH result. No Google service was tested.' : assessedSsh ? `${ssh.pqc_safe ?? 0} of ${assessedSsh} assessed SSH endpoints offered a PQC safe key exchange option. Conventional SSH posture: ${ssh.score ?? 'unavailable'}/100.` : ssh.count ? 'SSH responded, but the scan could not assess its key exchange. It did not count toward the PQC score.' : r.unconfirmed_ssh ? `${r.unconfirmed_ssh} SSH port checks did not respond in time. Their status is unconfirmed and does not lower the PQC score.` : 'No SSH service was observed on the selected ports. Its absence does not lower the PQC score.');
-  setText('surface-figure', String(r.assets ?? 0));
-  setText('surface-title', (r.assets || 0) === 1 ? 'SERVICE OBSERVED.' : 'SERVICES OBSERVED.');
+  const observedServices = r.observed_services ?? (r.ports || []).reduce((total, port) => total + (port.observed_hosts || 0), 0);
+  setText('surface-figure', String(observedServices));
+  setText('surface-title', observedServices === 1 ? 'SERVICE RESPONDED.' : 'SERVICES RESPONDED.');
   const discoveredCount = r.hosts?.length ?? r.subdomains ?? 0;
   const assessedHosts = r.hosts?.filter(host => host.assessed).length ?? 0;
-  setText('surface-copy', demoMode ? 'This fictional scan illustrates the host and service screens. No Google hosts were probed.' : `${discoveredCount} host${discoveredCount === 1 ? '' : 's'} were selected for checks. ${assessedHosts} yielded usable HTTPS or SSH cryptography. Only those results contribute to the PQC score.`);
+  setText('surface-copy', demoMode ? 'This fictional scan illustrates the host and service screens. No Google hosts were probed.' : `${observedServices} service${observedServices === 1 ? '' : 's'} responded on ${discoveredCount} selected host${discoveredCount === 1 ? '' : 's'}. ${r.score_assessed ?? 0} yielded usable HTTPS or SSH cryptography. ${r.unconfirmed_web || 0} web checks did not respond in time and remain unconfirmed.`);
   document.querySelector('.story-hosts .story-copy').textContent = demoMode
     ? 'These sample hosts illustrate the lineup. Their results are invented for this demo.'
     : `${discoveredCount} names were selected for checks. ${assessedHosts} yielded assessable cryptography. Names without a service response remain visible for scope, but do not count toward the score.`;

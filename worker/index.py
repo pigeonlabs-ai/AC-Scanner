@@ -155,6 +155,7 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None, unconfirm
         "ssh": {"count": len(ssh), "assessed": len(assessed_ssh), "pqc_safe": len(safe_ssh), "score": components.get("ssh", {}).get("score")},
         "certificates": {"score": components.get("cert", {}).get("score")},
         "assets": len(assets),
+        "observed_services": sum(port["observed_hosts"] for port in ports),
         "subdomains": (stats.get("statistics") or {}).get("subdomains", 0),
         "hosts": hosts,
         "ports": ports,
