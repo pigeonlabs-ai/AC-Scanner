@@ -7,6 +7,8 @@ export default async function handler(req, res) {
   try {
     const target = normalizeTarget(req.body?.target);
     const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 64) || 'unknown';
+    const recent = await db(`scans?target=eq.${encodeURIComponent(target)}&created_at=gt.${encodeURIComponent(new Date(Date.now() - 600000).toISOString())}&status=in.(queued,running,completed)&select=id,status&order=created_at.desc&limit=1`);
+    if (recent.length) return res.status(202).json({ id: recent[0].id, target, status: recent[0].status });
     const rows = await db('rpc/submit_scan', { method: 'POST', body: JSON.stringify({ p_target: target, p_requester_ip: ip }) });
     return res.status(202).json({ id: rows, target, status: 'queued' });
   } catch (error) {

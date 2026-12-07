@@ -19,7 +19,8 @@ test('scan results stay in scanner Supabase and contacts reach the Pigeon Labs l
   const calls = [];
   globalThis.fetch = async (url, options) => {
     calls.push({ url: String(url), options });
-    const payload = String(url).includes('submit_scan') ? id :
+    const payload = String(url).includes('target=eq.') ? [] :
+      String(url).includes('submit_scan') ? id :
       String(url).includes('/api/leads') ? { success: true } :
       [{ id, target: 'pigeonlabs.ai', status: 'completed', report: { score: 0 } }];
     return new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -28,8 +29,9 @@ test('scan results stay in scanner Supabase and contacts reach the Pigeon Labs l
   await scan({ method: 'POST', body: { target: 'https://pigeonlabs.ai/app' }, headers: { 'x-forwarded-for': '8.8.8.8' } }, queued);
   assert.equal(queued.code, 202);
   assert.equal(queued.body.id, id);
-  assert.equal(JSON.parse(calls[0].options.body).p_target, 'pigeonlabs.ai');
-  assert.equal(calls[0].options.headers.Authorization, 'Bearer test-key');
+  assert.match(calls[0].url, /target=eq.pigeonlabs.ai/);
+  assert.equal(JSON.parse(calls[1].options.body).p_target, 'pigeonlabs.ai');
+  assert.equal(calls[1].options.headers.Authorization, 'Bearer test-key');
 
   const loaded = response();
   await result({ method: 'GET', query: { id } }, loaded);
@@ -38,13 +40,29 @@ test('scan results stay in scanner Supabase and contacts reach the Pigeon Labs l
   const contact = response();
   await lead({ method: 'POST', body: { email: 'person@example.com', scanId: id, target: 'forged.example' } }, contact);
   assert.equal(contact.code, 201);
-  assert.match(calls[2].url, /select=target,status/);
-  assert.equal(calls[3].url, 'https://pigeonlabs.ai/api/leads');
-  const submission = JSON.parse(calls[3].options.body);
+  assert.match(calls[3].url, /select=target,status/);
+  assert.equal(calls[4].url, 'https://pigeonlabs.ai/api/leads');
+  const submission = JSON.parse(calls[4].options.body);
   assert.equal(submission.email, 'person@example.com');
   assert.equal(submission.source, 'pigeonlabs_pqc_scanner');
   assert.match(submission.notes, /Scanned domain: pigeonlabs\.ai/);
   assert.doesNotMatch(submission.notes, /forged\.example/);
+});
+
+test('recent scan is reused before applying the new scan limit', async () => {
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    return new Response(JSON.stringify([{ id, status: 'completed' }]), {
+      status: 200, headers: { 'Content-Type': 'application/json' }
+    });
+  };
+  const reused = response();
+  await scan({ method: 'POST', body: { target: 'http://pigeonlabs.ai/path' }, headers: { 'x-forwarded-for': '8.8.8.8' } }, reused);
+  assert.equal(reused.code, 202);
+  assert.deepEqual(reused.body, { id, target: 'pigeonlabs.ai', status: 'completed' });
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /target=eq.pigeonlabs.ai/);
 });
 
 test('contact submission requires a completed scan', async () => {

@@ -41,6 +41,7 @@ function showFailure(copy) {
   setText('waiting-kicker', 'SCAN INTERRUPTED');
   $('waiting-title').innerHTML = 'WE COULDN’T<br><span>FINISH THIS ONE.</span>';
   setText('waiting-copy', copy);
+  document.querySelector('.waiting-note').textContent = 'No report was produced for this scan. Check the domain and try again.';
   setText('form-message', copy);
   show('retry-button');
   scanBusy(false);
@@ -127,7 +128,12 @@ async function poll() {
     if (data.status === 'completed') {
       showResult(data);
     } else if (data.status === 'failed') {
-      showFailure('The scanner did not finish this target. You can try again.');
+      const error = data.error || '';
+      showFailure(/name or service not known|nodename nor servname|temporary failure in name resolution/i.test(error)
+        ? 'This domain does not resolve. Check the spelling or try the root domain.'
+        : /time limit/i.test(error)
+          ? 'This scan took too long. Try a more specific subdomain.'
+          : 'The scanner did not finish this target. You can try again.');
     } else {
       setWaitingStatus(data.status, data.status === 'running'
         ? 'Discovering subdomains and checking TLS and SSH cryptography.'
