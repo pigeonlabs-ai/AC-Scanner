@@ -184,7 +184,7 @@ function render(data) {
   const grade = score == null ? null : score === 100 ? 'A' : score >= 90 ? 'B' : score >= 75 ? 'C' : score >= 50 ? 'D' : 'F';
   $('score-grade').classList.toggle('hidden', grade == null);
   if (grade != null) setText('score-grade-letter', grade);
-  setText('score-title', score == null ? 'NOT ENOUGH DATA TO GRADE.' : score === 100 ? 'POST QUANTUM CRYPTOGRAPHY FOUND.' : score >= 50 ? 'POST QUANTUM CRYPTOGRAPHY IS PARTIAL.' : score > 0 ? 'POST QUANTUM CRYPTOGRAPHY IS RARE.' : 'NO POST QUANTUM CRYPTOGRAPHY FOUND.');
+  setText('score-title', score == null ? 'POST QUANTUM CRYPTOGRAPHY (PQC) NOT ASSESSED.' : score === 100 ? 'POST QUANTUM CRYPTOGRAPHY (PQC) FOUND.' : score >= 50 ? 'POST QUANTUM CRYPTOGRAPHY (PQC) IS PARTIAL.' : score > 0 ? 'POST QUANTUM CRYPTOGRAPHY (PQC) IS RARE.' : 'NO POST QUANTUM CRYPTOGRAPHY (PQC) FOUND.');
   setText('score-copy', demoMode ? 'Illustrative result only. No Google services were scanned. Scroll to see how the report works.' : score == null ? 'We could not gather enough public cryptography to grade this scan. Scroll to see what responded and what did not.' : 'This is a snapshot of the public cryptography we could observe. Scroll for the evidence, scan scope, and what to address first.');
   setText('kex-score', kexScore == null ? 'N/A' : String(r.score_safe ?? 0));
   setText('kex-total', kexScore == null ? '' : `/ ${r.score_assessed ?? 0}`);

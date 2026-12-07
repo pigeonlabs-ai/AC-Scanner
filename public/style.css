@@ -91,7 +91,6 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .score-line strong { font: 900 clamp(10rem, 33vw, 38rem)/.82 Inter, Arial, sans-serif; letter-spacing: -.105em; font-variant-numeric: tabular-nums; }
 .score-line span { font-size: clamp(1.2rem, 3vw, 3rem); font-weight: 900; }
 .story-score { background: var(--ink); color: var(--paper); }
-.story-score .section-kicker { margin-bottom: 20px; }
 .score-name { font-size: clamp(3.5rem, 8vw, 8rem); font-weight: 900; line-height: .9; letter-spacing: -.075em; margin: 0 0 28px; }
 .story-score .score-line { align-items: flex-end; flex-wrap: wrap; column-gap: clamp(40px, 9vw, 140px); row-gap: 24px; }
 .score-grade, .score-number { display: flex; flex-direction: column; }
