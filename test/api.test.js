@@ -64,6 +64,8 @@ test('recent scan is reused before applying the new scan limit', async () => {
   assert.deepEqual(reused.body, { id, target: 'pigeonlabs.ai', status: 'completed' });
   assert.equal(calls.length, 1);
   assert.match(calls[0], /target=eq.pigeonlabs.ai/);
+  const cutoff = new URL(calls[0]).searchParams.get('created_at').replace('gt.', '');
+  assert.ok(Math.abs(Date.now() - new Date(cutoff).getTime() - 86400000) < 2000);
 });
 
 test('contact submission requires a completed scan', async () => {

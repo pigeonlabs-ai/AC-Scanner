@@ -34,7 +34,7 @@ begin
   perform pg_advisory_xact_lock(732401);
   perform pg_advisory_xact_lock(hashtext(p_requester_ip));
   select id into v_id from public.scans
-    where target = p_target and created_at > now() - interval '10 minutes'
+    where target = p_target and created_at > now() - interval '24 hours'
       and status in ('queued','running','completed')
     order by created_at desc limit 1;
   if v_id is not null then return v_id; end if;
