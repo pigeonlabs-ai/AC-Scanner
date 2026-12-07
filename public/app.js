@@ -300,7 +300,7 @@ function render(data) {
     measure.append(ratio, track);
     const status = document.createElement('span');
     status.className = 'host-status';
-    status.textContent = !host.resolved ? 'NO DNS' : !host.assessed ? host.services ? 'NO CRYPTO DATA' : host.unconfirmed_web ? 'NO WEB RESPONSE IN TIME' : 'NO SERVICE SEEN' : host.score === 100 ? 'PQC OBSERVED' : host.score > 0 ? 'PARTIAL' : 'CLASSICAL';
+    status.textContent = !host.resolved ? 'NO DNS' : !host.assessed ? host.services ? 'NO CRYPTO DATA' : host.unconfirmed_web ? 'NO RESPONSE' : 'NO SERVICE SEEN' : host.score === 100 ? 'PQC OBSERVED' : host.score > 0 ? 'PARTIAL' : 'CLASSICAL';
     row.append(number, name, measure, status);
     hostList.append(row);
   }
