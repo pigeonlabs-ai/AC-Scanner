@@ -128,18 +128,23 @@ def run_scan(row):
     validate_target(target)
     with tempfile.TemporaryDirectory(prefix="pqc-scan-") as directory:
         work = Path(directory)
-        for name in ("scan.sh", "openssl_scanner.py", "ssh_scanner.py", "pqc_cbom.py", "public_dns.py"):
-            shutil.copy2(ROOT / name if name != "public_dns.py" else ROOT / "worker" / name, work / name)
+        for name in ("scan.sh", "openssl_scanner.py", "ssh_scanner.py", "pqc_cbom.py",
+                     "public_dns.py", "parallel_tls.py"):
+            source = ROOT / "worker" / name if name in ("public_dns.py", "parallel_tls.py") else ROOT / name
+            shutil.copy2(source, work / name)
         command = ["bash", str(work / "scan.sh"), target, "--web", "--ssh"]
         child_env = {key: value for key, value in os.environ.items() if not key.startswith("SUPABASE_")}
-        env = {**child_env, "PUBLIC_ONLY": "1", "MAX_HOSTS": "100", "SKIP_VERSION_CHECK": "1", "SCRIPT_DIR": str(work)}
+        env = {**child_env, "PUBLIC_ONLY": "1", "MAX_HOSTS": "100", "SKIP_VERSION_CHECK": "1",
+               "SCRIPT_DIR": str(work), "SUBFINDER_TIMEOUT": "120", "PARALLEL_TLS_WORKERS": "12",
+               "SSH_SCAN_WORKERS": "12"}
         process = subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, start_new_session=True, text=True)
         try:
             output, _ = process.communicate(timeout=TIMEOUT)
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
-            process.communicate()
+            output, _ = process.communicate()
+            print(f"scan {row['id']} timed out tail={output[-1200:]}", flush=True)
             raise RuntimeError("Scan exceeded its time limit")
         print(f"scan {row['id']} exit={process.returncode} tail={output[-1000:]}", flush=True)
         if process.returncode:
@@ -169,6 +174,7 @@ def main():
                 time.sleep(5)
                 continue
             row = rows[0]
+            print(f"scan {row['id']} started target={row['target']}", flush=True)
             try:
                 report, cbom, stats = run_scan(row)
                 db(f"scans?id=eq.{row['id']}", "PATCH", {"status": "completed", "report": report,

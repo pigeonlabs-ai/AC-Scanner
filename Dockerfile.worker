@@ -11,6 +11,7 @@ WORKDIR /app
 COPY scan.sh openssl_scanner.py ssh_scanner.py pqc_cbom.py /app/
 COPY worker/index.py /app/worker/index.py
 COPY worker/public_dns.py /app/worker/public_dns.py
+COPY worker/parallel_tls.py /app/worker/parallel_tls.py
 ENV PYTHONUNBUFFERED=1 HOME=/tmp
 USER 10001:10001
 ENTRYPOINT ["python3", "/app/worker/index.py"]

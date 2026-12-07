@@ -958,7 +958,11 @@ run_scan() {
   _register_tmp "$SUBFINDER_ERRORS"
   
   # Start subfinder - pipe stdout to file in real-time (no -o flag, use redirect instead)
-  subfinder -all -silent -d "$domain" 2>"$SUBFINDER_ERRORS" >> raw/subdomains.txt &
+  if [[ "${SUBFINDER_TIMEOUT:-0}" =~ ^[1-9][0-9]*$ ]]; then
+    timeout "$SUBFINDER_TIMEOUT" subfinder -all -silent -d "$domain" 2>"$SUBFINDER_ERRORS" >> raw/subdomains.txt &
+  else
+    subfinder -all -silent -d "$domain" 2>"$SUBFINDER_ERRORS" >> raw/subdomains.txt &
+  fi
   SUBFINDER_PID=$!
   
   # Show spinner while running
@@ -1349,6 +1353,16 @@ run_scan() {
     > crypto/tls_timeouts.txt
     verbose "Starting TLS scan of $total_hosts HTTPS hosts"
 
+    if [[ "${PARALLEL_TLS_WORKERS:-0}" =~ ^[1-9][0-9]*$ ]] && [[ -f "$SCRIPT_DIR/parallel_tls.py" ]]; then
+      local tls_stats
+      if ! tls_stats=$(python3 "$SCRIPT_DIR/parallel_tls.py" live/hosts_ports.txt "$SCANNER_SCRIPT" \
+        crypto/tls.jsonl crypto/tls_timeouts.txt "$SCAN_TIMEOUT" "$PARALLEL_TLS_WORKERS"); then
+        printf '%b\n' "${RED}Parallel TLS scan failed${NC}"
+        exit 1
+      fi
+      tls_success=$(printf '%s' "$tls_stats" | jq -r '.success')
+      tls_timeout=$(printf '%s' "$tls_stats" | jq -r '.timeout')
+    else
     while IFS= read -r host_port; do
       scanned=$(( scanned + 1 ))
       verbose "Scanning [$scanned/$total_hosts]: $host_port"
@@ -1399,6 +1413,7 @@ run_scan() {
       rm -f "$TLS_SCAN_OUTPUT" "$host_port_file"
 
     done < live/hosts_ports.txt
+    fi
 
     TLS_SCANNED=${HTTPS_COUNT:-0}
     TLS_SUCCESS=$tls_success

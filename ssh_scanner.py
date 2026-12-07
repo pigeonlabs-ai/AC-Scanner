@@ -37,6 +37,7 @@ import re
 import os
 import ipaddress
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -715,8 +716,10 @@ def scan_from_file(input_file, output_file):
     failed_count  = 0
     pqc_ready_count = 0
 
-    with open(output_file, "w") as f_out:
-        for idx, (host, port) in enumerate(targets, 1):
+    workers = max(1, min(int(os.getenv("SSH_SCAN_WORKERS", "1")), 32))
+    with open(output_file, "w") as f_out, ThreadPoolExecutor(max_workers=workers) as executor:
+        for idx, result in enumerate(executor.map(lambda target: scan_host(*target), targets), 1):
+            host, port = targets[idx - 1]
 
             # Progress with ETA
             elapsed = time.time() - start_time
@@ -728,8 +731,6 @@ def scan_from_file(input_file, output_file):
                 print(f"  [{idx}/{total}] {host}:{port} (ETA: {eta_m}m {eta_s}s)", file=sys.stderr)
             else:
                 print(f"  [{idx}/{total}] {host}:{port}", file=sys.stderr)
-
-            result = scan_host(host, port)
 
             if result:
                 f_out.write(json.dumps(result) + "\n")

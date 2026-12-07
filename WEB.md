@@ -24,6 +24,8 @@ The host lineup includes discovered names that did not resolve or yield assessab
 
 The worker processes one scan at a time per replica. Jobs that remain running for 20 minutes after a worker interruption are retried once. The public API limits a requester to five scans per hour and reuses a recent result for the same domain for 10 minutes. The worker stops each scan after `SCAN_TIMEOUT_MS` (default 10 minutes).
 
+For broad root domains, the worker retains up to 100 discovered hosts, caps subdomain discovery at two minutes, and probes TLS and SSH endpoints concurrently. The score still counts only endpoints whose cryptography could be assessed. A submitted subdomain has a narrower discovery scope than its root domain, so the two reports may cover different hosts.
+
 ## Local checks
 
 `npm run check` validates JavaScript and Python syntax. `npm test` checks target validation, DNS filtering, and normalization of the illustrative CBOM. Run `npm run dev` for a clearly labeled local demo at `http://localhost:4173/?demo=1`; it walks through illustrative results for google.com without scanning Google or saving email. Generate the demo again with `python3 dev/generate_sample.py`. The demo reads `public/sample-report.json`, so the same URL query works on any static deployment without a database or worker. For the real API locally, use `npm run dev:vercel` with Supabase configured and the worker running.

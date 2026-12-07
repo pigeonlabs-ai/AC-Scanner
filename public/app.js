@@ -22,13 +22,19 @@ function showWaiting(copy) {
   show('waiting');
   $('waiting').classList.remove('is-error');
   hide('retry-button');
-  setText('waiting-kicker', demoMode ? 'OPENING THE SAMPLE' : 'SCAN IN PROGRESS');
-  $('waiting-title').innerHTML = demoMode ? 'OPENING THE<br><span>SAMPLE REPORT.</span>' : 'CHECKING PUBLIC<br><span>CRYPTOGRAPHY.</span>';
-  setText('waiting-copy', copy);
-  document.querySelector('.waiting-note').textContent = demoMode
-    ? 'This is illustrative data for the layout. No scan of Google ran.'
-    : 'Full discovery can take several minutes. Keep this tab open, or save its URL to return later.';
+  setWaitingStatus(demoMode ? 'demo' : 'queued', copy);
   scrollTo('waiting');
+}
+function setWaitingStatus(status, copy) {
+  const demo = status === 'demo';
+  const queued = status === 'queued';
+  setText('waiting-kicker', demo ? 'OPENING THE SAMPLE' : queued ? 'WAITING FOR SCANNER' : 'SCAN IN PROGRESS');
+  $('waiting-title').innerHTML = demo ? 'OPENING THE<br><span>SAMPLE REPORT.</span>' : queued ? 'YOUR SCAN IS<br><span>IN LINE.</span>' : 'CHECKING PUBLIC<br><span>CRYPTOGRAPHY.</span>';
+  setText('waiting-copy', copy);
+  document.querySelector('.waiting-note').textContent = demo
+    ? 'This is illustrative data for the layout. No scan of Google ran.'
+    : queued ? 'One scan runs at a time. This job has not started or failed. Save this URL to return later.'
+      : 'Discovery and service checks can take several minutes. Save this URL to return later.';
 }
 function showFailure(copy) {
   $('waiting').classList.add('is-error');
@@ -92,7 +98,7 @@ form.addEventListener('submit', async event => {
     const data = await api('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: $('target').value }) });
     currentScanId = data.id;
     history.replaceState({}, '', `/?scan=${encodeURIComponent(data.id)}`);
-    showWaiting('Your scan is queued. We will begin shortly.');
+    showWaiting('Waiting for the worker to finish earlier scans.');
     poll();
   } catch (error) {
     setText('form-message', error.message);
@@ -123,7 +129,9 @@ async function poll() {
     } else if (data.status === 'failed') {
       showFailure('The scanner did not finish this target. You can try again.');
     } else {
-      setText('waiting-copy', data.status === 'running' ? 'Discovering subdomains and checking TLS and SSH cryptography.' : 'Your scan is queued. We will begin shortly.');
+      setWaitingStatus(data.status, data.status === 'running'
+        ? 'Discovering subdomains and checking TLS and SSH cryptography.'
+        : 'Waiting for the worker to finish earlier scans.');
       pollTimer = setTimeout(poll, 5000);
     }
   } catch (error) {
