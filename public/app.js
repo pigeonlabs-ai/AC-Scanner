@@ -181,6 +181,9 @@ function render(data) {
   document.title = `${data.target} ${demoMode ? 'Illustrative PQC Demo' : 'PQC Readiness'} | Pigeon Labs`;
   setText('score', score == null ? 'N/A' : String(score));
   document.querySelector('.story-score .score-line span').classList.toggle('hidden', score == null);
+  const grade = score == null ? null : score === 100 ? 'A' : score >= 90 ? 'B' : score >= 75 ? 'C' : score >= 50 ? 'D' : 'F';
+  $('score-grade').classList.toggle('hidden', grade == null);
+  if (grade != null) setText('score-grade-letter', grade);
   setText('score-title', score == null ? 'NOT ENOUGH DATA TO SCORE.' : score === 100 ? 'PQC FOUND ON ALL CHECKED SERVICES.' : score >= 50 ? 'SOME SERVICES STILL LACK PQC.' : score > 0 ? 'MOST CHECKED SERVICES LACK PQC.' : 'NO PQC FOUND ON CHECKED SERVICES.');
   setText('score-copy', demoMode ? 'These numbers are fictional examples for reviewing the design. No scan of Google ran, and this score says nothing about its actual PQC posture.' : score == null ? 'We could not assess the key exchange of any public HTTPS or SSH service, so there is no overall score.' : `${r.score_safe ?? 0} of ${r.score_assessed ?? 0} assessed public HTTPS and SSH services used PQC safe key exchange. The score is that share out of 100. It does not cover services we could not check, digital signatures, or private systems.`);
   setText('kex-score', kexScore == null ? 'N/A' : String(r.score_safe ?? 0));
