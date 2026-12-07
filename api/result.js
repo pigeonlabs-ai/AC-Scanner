@@ -6,7 +6,13 @@ export default async function handler(req, res) {
   const id = String(req.query?.id || '');
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return res.status(400).json({ error: 'Invalid scan ID.' });
   try {
-    const rows = await db(`scans?id=eq.${id}&select=id,target,status,created_at,started_at,finished_at,progress,report,error`);
+    let rows;
+    try {
+      rows = await db(`scans?id=eq.${id}&select=id,target,status,created_at,started_at,finished_at,progress,report,error`);
+    } catch (error) {
+      if (!/progress/i.test(error.message)) throw error;
+      rows = await db(`scans?id=eq.${id}&select=id,target,status,created_at,started_at,finished_at,report,error`);
+    }
     if (!rows.length) return res.status(404).json({ error: 'Scan not found.' });
     return res.status(200).json(rows[0]);
   } catch { return res.status(502).json({ error: 'Could not load scan.' }); }

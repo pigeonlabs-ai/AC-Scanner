@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("worker", ROOT / "worker" / "index.py")
@@ -98,6 +99,23 @@ class WorkerTests(unittest.TestCase):
 
     def test_scan_stage_marker(self):
         self.assertEqual(worker.STEP_MARKER.search("\x1b[1;37m[4/6] TLS/Crypto Analysis").group(1), "4")
+
+    def test_expired_claim_cannot_write_result(self):
+        row = {"id": "00000000-0000-0000-0000-000000000001",
+               "claim_token": "00000000-0000-0000-0000-000000000002"}
+        with patch.object(worker, "db", return_value=[]) as database:
+            with self.assertRaises(worker.LeaseLost):
+                worker.update_scan(row, {"status": "completed"})
+        path = database.call_args.args[0]
+        self.assertIn("claim_token=eq.", path)
+        self.assertIn("status=eq.running", path)
+        self.assertEqual(database.call_args.args[3], "return=representation")
+
+    def test_worker_remains_compatible_before_lease_migration(self):
+        row = {"id": "00000000-0000-0000-0000-000000000001"}
+        with patch.object(worker, "db") as database:
+            worker.update_scan(row, {"status": "completed", "claim_token": None, "heartbeat_at": "now"})
+        self.assertEqual(database.call_args.args[2], {"status": "completed"})
 
 
 if __name__ == "__main__":

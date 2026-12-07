@@ -24,6 +24,10 @@ STEPS = ("Validating target", "Discovering hosts", "Resolving DNS", "Checking we
 STEP_MARKER = re.compile(r"\[([1-6])/6\]")
 
 
+class LeaseLost(Exception):
+    """Another worker owns this scan attempt."""
+
+
 def db(path, method="GET", payload=None, prefer=None):
     headers = {"apikey": DB_KEY, "Authorization": f"Bearer {DB_KEY}", "Content-Type": "application/json"}
     if prefer:
@@ -35,13 +39,34 @@ def db(path, method="GET", payload=None, prefer=None):
         return json.loads(raw) if raw else None
 
 
-def save_progress(scan_id, step):
+def scan_path(row):
+    path = f"scans?id=eq.{row['id']}"
+    if row.get("claim_token"):
+        path += f"&status=eq.running&claim_token=eq.{row['claim_token']}"
+    return path
+
+
+def update_scan(row, payload):
+    if row.get("claim_token"):
+        result = db(scan_path(row) + "&select=id", "PATCH", payload, "return=representation")
+        if not result:
+            raise LeaseLost(f"Scan {row['id']} claim expired")
+    else:
+        legacy_payload = {key: value for key, value in payload.items()
+                          if key not in ("claim_token", "heartbeat_at")}
+        db(scan_path(row), "PATCH", legacy_payload)
+
+
+def save_progress(row, step):
     try:
-        db(f"scans?id=eq.{scan_id}", "PATCH", {"progress": {
+        update_scan(row, {"heartbeat_at": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                          "progress": {
             "step": step, "total": 6, "label": STEPS[step],
             "updated_at": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}})
+    except LeaseLost:
+        raise
     except Exception as error:
-        print(f"scan {scan_id} progress update failed: {error}", flush=True)
+        print(f"scan {row['id']} progress update failed: {error}", flush=True)
 
 
 def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
@@ -139,7 +164,7 @@ def validate_target(target):
 
 def run_scan(row):
     target = row["target"]
-    save_progress(row["id"], 0)
+    save_progress(row, 0)
     validate_target(target)
     with tempfile.TemporaryDirectory(prefix="pqc-scan-") as directory:
         work = Path(directory)
@@ -181,9 +206,13 @@ def run_scan(row):
                     next_step = step
                 if next_step > step or time.monotonic() - last_update >= 15:
                     step = max(step, next_step)
-                    save_progress(row["id"], step)
+                    save_progress(row, step)
                     last_update = time.monotonic()
             reader.join(timeout=2)
+        except LeaseLost:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+            raise
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
             process.wait()
@@ -220,12 +249,19 @@ def main():
             print(f"scan {row['id']} started target={row['target']}", flush=True)
             try:
                 report, cbom, stats = run_scan(row)
-                db(f"scans?id=eq.{row['id']}", "PATCH", {"status": "completed", "report": report,
+                update_scan(row, {"status": "completed", "claim_token": None, "report": report,
                     "raw_cbom": cbom, "raw_stats": stats,
                     "finished_at": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})
+            except LeaseLost as error:
+                print(f"scan {row['id']} abandoned: {error}", flush=True)
             except Exception as error:
                 print(f"scan {row['id']} failed: {error}", flush=True)
-                db(f"scans?id=eq.{row['id']}", "PATCH", {"status": "failed", "error": str(error)[:300], "finished_at": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})
+                try:
+                    update_scan(row, {"status": "failed", "claim_token": None,
+                        "error": str(error)[:300],
+                        "finished_at": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})
+                except LeaseLost:
+                    print(f"scan {row['id']} failure ignored after claim expired", flush=True)
         except Exception as error:
             print(f"worker error: {error}", flush=True)
             time.sleep(10)

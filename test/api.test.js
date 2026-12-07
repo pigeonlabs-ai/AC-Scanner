@@ -91,3 +91,21 @@ test('full queue returns a capacity message', async () => {
   assert.equal(rejected.code, 503);
   assert.match(rejected.body.error, /at capacity/);
 });
+
+test('result loads before the progress migration is applied', async () => {
+  const calls = [];
+  globalThis.fetch = async url => {
+    calls.push(String(url));
+    return new Response(JSON.stringify(calls.length === 1
+      ? { message: 'column scans.progress does not exist' }
+      : [{ id, target: 'pigeonlabs.ai', status: 'completed', report: { score: 0 } }]), {
+      status: calls.length === 1 ? 400 : 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  };
+  const loaded = response();
+  await result({ method: 'GET', query: { id } }, loaded);
+  assert.equal(loaded.code, 200);
+  assert.equal(loaded.body.report.score, 0);
+  assert.equal(calls.length, 2);
+});
