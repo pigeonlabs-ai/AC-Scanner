@@ -181,8 +181,8 @@ function render(data) {
   document.title = `${data.target} ${demoMode ? 'Illustrative PQC Demo' : 'PQC Readiness'} | Pigeon Labs`;
   setText('score', score == null ? 'N/A' : String(score));
   document.querySelector('.story-score .score-line span').classList.toggle('hidden', score == null);
-  setText('score-title', score == null ? 'NO SCORE AVAILABLE.' : score === 100 ? 'PQC ON OBSERVED SERVICES.' : score > 0 ? 'MIGRATION IN PROGRESS.' : 'PQC MIGRATION NEEDED.');
-  setText('score-copy', demoMode ? 'These numbers are fictional examples for reviewing the design. No scan of Google ran, and this score says nothing about its actual PQC posture.' : score == null ? 'No HTTPS or SSH endpoint yielded assessable cryptography, so there is no PQC score.' : 'This is the share of assessed public HTTPS and SSH endpoints with PQC safe key exchange. Conventional TLS and certificate health earn no PQC points. Digital signatures and private systems are outside this score.');
+  setText('score-title', score == null ? 'NOT ENOUGH DATA TO SCORE.' : score === 100 ? 'PQC FOUND ON ALL CHECKED SERVICES.' : score >= 50 ? 'SOME SERVICES STILL LACK PQC.' : score > 0 ? 'MOST CHECKED SERVICES LACK PQC.' : 'NO PQC FOUND ON CHECKED SERVICES.');
+  setText('score-copy', demoMode ? 'These numbers are fictional examples for reviewing the design. No scan of Google ran, and this score says nothing about its actual PQC posture.' : score == null ? 'We could not assess the key exchange of any public HTTPS or SSH service, so there is no overall score.' : `${r.score_safe ?? 0} of ${r.score_assessed ?? 0} assessed public HTTPS and SSH services used PQC safe key exchange. The score is that share out of 100. It does not cover services we could not check, digital signatures, or private systems.`);
   setText('kex-score', kexScore == null ? 'N/A' : String(r.score_safe ?? 0));
   setText('kex-total', kexScore == null ? '' : `/ ${r.score_assessed ?? 0}`);
   document.querySelector('.story-kex .score-line span').classList.toggle('hidden', kexScore == null);
