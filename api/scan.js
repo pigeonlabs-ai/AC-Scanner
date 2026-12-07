@@ -13,6 +13,7 @@ export default async function handler(req, res) {
     return res.status(202).json({ id: rows, target, status: 'queued' });
   } catch (error) {
     const limited = /rate limit|recent scan/i.test(error.message);
-    return res.status(limited ? 429 : error.status >= 500 ? 502 : 400).json({ error: limited ? 'Scan limit reached. Please try again later.' : error.message });
+    const queueFull = /scan queue full/i.test(error.message);
+    return res.status(queueFull ? 503 : limited ? 429 : error.status >= 500 ? 502 : 400).json({ error: queueFull ? 'The scanner is at capacity. Please try again later.' : limited ? 'Scan limit reached. Please try again later.' : error.message });
   }
 }

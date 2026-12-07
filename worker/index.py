@@ -4,11 +4,13 @@ import os
 from pathlib import Path
 import ipaddress
 import re
+import queue
 import shutil
 import signal
 import socket
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -17,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DB_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 DB_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 TIMEOUT = int(os.environ.get("SCAN_TIMEOUT_MS", "600000")) / 1000
+STEPS = ("Validating target", "Discovering hosts", "Resolving DNS", "Checking web services",
+         "Checking TLS cryptography", "Checking SSH cryptography", "Preparing report")
+STEP_MARKER = re.compile(r"\[([1-6])/6\]")
 
 
 def db(path, method="GET", payload=None, prefer=None):
@@ -28,6 +33,15 @@ def db(path, method="GET", payload=None, prefer=None):
     with urllib.request.urlopen(request, timeout=20) as response:
         raw = response.read()
         return json.loads(raw) if raw else None
+
+
+def save_progress(scan_id, step):
+    try:
+        db(f"scans?id=eq.{scan_id}", "PATCH", {"progress": {
+            "step": step, "total": 6, "label": STEPS[step],
+            "updated_at": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}})
+    except Exception as error:
+        print(f"scan {scan_id} progress update failed: {error}", flush=True)
 
 
 def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
@@ -125,12 +139,13 @@ def validate_target(target):
 
 def run_scan(row):
     target = row["target"]
+    save_progress(row["id"], 0)
     validate_target(target)
     with tempfile.TemporaryDirectory(prefix="pqc-scan-") as directory:
         work = Path(directory)
         for name in ("scan.sh", "openssl_scanner.py", "ssh_scanner.py", "pqc_cbom.py",
-                     "public_dns.py", "parallel_tls.py"):
-            source = ROOT / "worker" / name if name in ("public_dns.py", "parallel_tls.py") else ROOT / name
+                     "public_dns.py", "parallel_tls.py", "select_hosts.py"):
+            source = ROOT / "worker" / name if name in ("public_dns.py", "parallel_tls.py", "select_hosts.py") else ROOT / name
             shutil.copy2(source, work / name)
         command = ["bash", str(work / "scan.sh"), target, "--web", "--ssh"]
         child_env = {key: value for key, value in os.environ.items() if not key.startswith("SUPABASE_")}
@@ -138,15 +153,43 @@ def run_scan(row):
                "SCRIPT_DIR": str(work), "SUBFINDER_TIMEOUT": "120", "PARALLEL_TLS_WORKERS": "12",
                "SSH_SCAN_WORKERS": "12"}
         process = subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, start_new_session=True, text=True)
+                                   stderr=subprocess.STDOUT, start_new_session=True, text=True, errors="replace")
+        stages = queue.Queue()
+        tail = []
+
+        def read_output():
+            for line in process.stdout:
+                tail.append(line)
+                if len(tail) > 80:
+                    del tail[:40]
+                marker = STEP_MARKER.search(line)
+                if marker:
+                    stages.put(int(marker.group(1)))
+
+        reader = threading.Thread(target=read_output, daemon=True)
+        reader.start()
+        deadline = time.monotonic() + TIMEOUT
+        step = 0
+        last_update = time.monotonic()
         try:
-            output, _ = process.communicate(timeout=TIMEOUT)
+            while process.poll() is None or not stages.empty():
+                if time.monotonic() >= deadline:
+                    raise subprocess.TimeoutExpired(command, TIMEOUT)
+                try:
+                    next_step = stages.get(timeout=1)
+                except queue.Empty:
+                    next_step = step
+                if next_step > step or time.monotonic() - last_update >= 15:
+                    step = max(step, next_step)
+                    save_progress(row["id"], step)
+                    last_update = time.monotonic()
+            reader.join(timeout=2)
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
-            output, _ = process.communicate()
-            print(f"scan {row['id']} timed out tail={output[-1200:]}", flush=True)
+            process.wait()
+            print(f"scan {row['id']} timed out tail={''.join(tail)[-1200:]}", flush=True)
             raise RuntimeError("Scan exceeded its time limit")
-        print(f"scan {row['id']} exit={process.returncode} tail={output[-1000:]}", flush=True)
+        print(f"scan {row['id']} exit={process.returncode} tail={''.join(tail)[-1000:]}", flush=True)
         if process.returncode:
             raise RuntimeError("Scanner failed; check worker logs")
         candidates = list((work / target).glob("*/cbom/crypto-bom.json"))

@@ -38,6 +38,11 @@
       <p class="section-kicker" id="waiting-kicker">SCAN IN PROGRESS</p>
       <h2 id="waiting-title">CHECKING PUBLIC<br><span>CRYPTOGRAPHY.</span></h2>
       <p id="waiting-copy" role="status">Discovering services and checking cryptographic posture.</p>
+      <div class="scan-progress hidden" id="scan-progress" role="progressbar" aria-label="Scan stage" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0">
+        <div class="scan-progress-track"><span id="scan-progress-fill"></span></div>
+        <div class="scan-progress-meta"><span id="scan-progress-step">PREPARING SCAN</span><span id="scan-progress-count">00 / 06</span></div>
+      </div>
+      <p class="scan-heartbeat hidden" id="scan-heartbeat"></p>
       <p class="waiting-note">Full discovery can take several minutes. Keep this tab open, or save its URL to return later.</p>
       <button id="retry-button" class="retry-button hidden" type="button">TRY AGAIN</button>
     </section>
@@ -97,9 +102,10 @@
       <section class="story story-hosts" id="hosts-section">
         <div class="story-inner">
           <p class="section-kicker">YOUR DOMAIN LINEUP</p>
-          <div class="playlist-heading"><h2>HOSTS WE<br>CHECKED.</h2><strong id="host-count">00</strong></div>
-          <p class="story-copy playlist-copy">One domain can lead to many public hosts. Here is what the scan observed on each one.</p>
+          <div class="playlist-heading"><h2>HOSTS<br>SELECTED.</h2><strong id="host-count">00</strong></div>
+          <p class="story-copy playlist-copy">These names were selected for public service checks. Only hosts with usable cryptography data count toward the PQC score.</p>
           <ol id="host-list" class="host-list" aria-label="Discovered hosts and their PQC results"></ol>
+          <button id="host-more" class="host-more hidden" type="button" aria-expanded="false">SHOW MORE HOSTS</button>
           <div class="story-bottom"><span>06 / 08</span><span>NEXT: PORTS ↓</span></div>
         </div>
       </section>

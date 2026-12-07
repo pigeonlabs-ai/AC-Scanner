@@ -6,7 +6,7 @@
     "dev": "node dev/server.js",
     "dev:vercel": "vercel dev",
     "test": "node --test && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test -p 'test_*.py'",
-    "check": "node --check api/scan.js && node --check api/result.js && node --check api/lead.js && node --check public/app.js && node --check dev/server.js && python3 -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text()) for p in (\"worker/index.py\", \"worker/public_dns.py\", \"worker/parallel_tls.py\", \"ssh_scanner.py\")]' && bash -n scan.sh"
+    "check": "node --check api/scan.js && node --check api/result.js && node --check api/lead.js && node --check public/app.js && node --check dev/server.js && python3 -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text()) for p in (\"worker/index.py\", \"worker/public_dns.py\", \"worker/parallel_tls.py\", \"worker/select_hosts.py\", \"ssh_scanner.py\")]' && bash -n scan.sh"
   },
   "engines": { "node": ">=20" }
 }

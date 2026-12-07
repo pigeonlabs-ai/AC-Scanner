@@ -31,13 +31,34 @@ function setWaitingStatus(status, copy) {
   setText('waiting-kicker', demo ? 'OPENING THE SAMPLE' : queued ? 'WAITING FOR SCANNER' : 'SCAN IN PROGRESS');
   $('waiting-title').innerHTML = demo ? 'OPENING THE<br><span>SAMPLE REPORT.</span>' : queued ? 'YOUR SCAN IS<br><span>IN LINE.</span>' : 'CHECKING PUBLIC<br><span>CRYPTOGRAPHY.</span>';
   setText('waiting-copy', copy);
+  if (status !== 'running') {
+    hide('scan-progress');
+    hide('scan-heartbeat');
+  }
   document.querySelector('.waiting-note').textContent = demo
     ? 'This is illustrative data for the layout. No scan of Google ran.'
-    : queued ? 'One scan runs at a time. This job has not started or failed. Save this URL to return later.'
+    : queued ? 'The worker has not started this job. Save this URL to return later.'
       : 'Discovery and service checks can take several minutes. Save this URL to return later.';
+}
+function showScanProgress(progress) {
+  show('scan-progress');
+  const step = Math.max(0, Math.min(6, Number(progress?.step) || 0));
+  $('scan-progress').setAttribute('aria-valuenow', String(step));
+  $('scan-progress-fill').style.width = `${step / 6 * 100}%`;
+  setText('scan-progress-step', (progress?.label || 'Preparing scan').toUpperCase());
+  setText('scan-progress-count', `${String(step).padStart(2, '0')} / 06`);
+  const updated = progress?.updated_at ? Date.parse(progress.updated_at) : NaN;
+  if (Number.isFinite(updated)) {
+    const age = Math.max(0, Math.floor((Date.now() - updated) / 1000));
+    show('scan-heartbeat');
+    const minutes = Math.max(1, Math.floor(age / 60));
+    setText('scan-heartbeat', age < 30 ? 'Worker active. Status updated just now.' : `Last worker update ${minutes} minute${minutes === 1 ? '' : 's'} ago.`);
+  } else hide('scan-heartbeat');
 }
 function showFailure(copy) {
   $('waiting').classList.add('is-error');
+  hide('scan-progress');
+  hide('scan-heartbeat');
   setText('waiting-kicker', 'SCAN INTERRUPTED');
   $('waiting-title').innerHTML = 'WE COULDN’T<br><span>FINISH THIS ONE.</span>';
   setText('waiting-copy', copy);
@@ -136,8 +157,9 @@ async function poll() {
           : 'The scanner did not finish this target. You can try again.');
     } else {
       setWaitingStatus(data.status, data.status === 'running'
-        ? 'Discovering subdomains and checking TLS and SSH cryptography.'
+        ? `${data.progress?.label || 'Worker started'}. This stage may take several minutes.`
         : 'Waiting for the worker to finish earlier scans.');
+      if (data.status === 'running') showScanProgress(data.progress);
       pollTimer = setTimeout(poll, 5000);
     }
   } catch (error) {
@@ -179,14 +201,23 @@ function render(data) {
   setText('surface-figure', String(r.assets ?? 0));
   setText('surface-title', (r.assets || 0) === 1 ? 'SERVICE OBSERVED.' : 'SERVICES OBSERVED.');
   const discoveredCount = r.hosts?.length ?? r.subdomains ?? 0;
-  setText('surface-copy', demoMode ? 'This fictional scan illustrates the host and service screens. No Google hosts were probed.' : `The scan discovered ${discoveredCount} host${discoveredCount === 1 ? '' : 's'} and recorded ${r.assets ?? 0} service result${r.assets === 1 ? '' : 's'}. The next screens show each host and the selected ports.`);
-  if (demoMode) document.querySelector('.story-hosts .story-copy').textContent = 'These sample hosts illustrate the lineup. Their results are invented for this demo.';
+  const assessedHosts = r.hosts?.filter(host => host.assessed).length ?? 0;
+  setText('surface-copy', demoMode ? 'This fictional scan illustrates the host and service screens. No Google hosts were probed.' : `${discoveredCount} host${discoveredCount === 1 ? '' : 's'} were selected for checks. ${assessedHosts} yielded usable HTTPS or SSH cryptography. Only those results contribute to the PQC score.`);
+  document.querySelector('.story-hosts .story-copy').textContent = demoMode
+    ? 'These sample hosts illustrate the lineup. Their results are invented for this demo.'
+    : `${discoveredCount} names were selected for checks. ${assessedHosts} yielded assessable cryptography. Names without a service response remain visible for scope, but do not count toward the score.`;
   const hosts = r.hosts || [];
   setText('host-count', String(hosts.length).padStart(2, '0'));
   const hostList = $('host-list');
   hostList.replaceChildren();
-  for (const [index, host] of hosts.entries()) {
+  const hostMore = $('host-more');
+  hostMore.setAttribute('aria-expanded', 'false');
+  hostMore.textContent = `SHOW ${Math.max(0, hosts.length - 12)} MORE HOSTS`;
+  hostMore.classList.toggle('hidden', hosts.length <= 12);
+  const orderedHosts = [...hosts].sort((a, b) => Number(Boolean(b.assessed)) - Number(Boolean(a.assessed)) || Number(Boolean(b.services)) - Number(Boolean(a.services)) || a.host.localeCompare(b.host));
+  for (const [index, host] of orderedHosts.entries()) {
     const row = document.createElement('li');
+    if (index >= 12) row.classList.add('hidden');
     const number = document.createElement('span');
     number.className = 'host-index';
     number.textContent = String(index + 1).padStart(2, '0');
@@ -206,7 +237,7 @@ function render(data) {
     measure.append(ratio, track);
     const status = document.createElement('span');
     status.className = 'host-status';
-    status.textContent = !host.resolved ? 'NO DNS' : !host.assessed ? 'NOT ASSESSED' : host.score === 100 ? 'PQC OBSERVED' : host.score > 0 ? 'PARTIAL' : 'CLASSICAL';
+    status.textContent = !host.resolved ? 'NO DNS' : !host.assessed ? host.services ? 'NO CRYPTO DATA' : 'NO SERVICE SEEN' : host.score === 100 ? 'PQC OBSERVED' : host.score > 0 ? 'PARTIAL' : 'CLASSICAL';
     row.append(number, name, measure, status);
     hostList.append(row);
   }
@@ -245,6 +276,13 @@ function render(data) {
   }
   document.querySelectorAll('.story, .cta').forEach(section => observer.observe(section));
 }
+
+$('host-more').addEventListener('click', () => {
+  const expanded = $('host-more').getAttribute('aria-expanded') === 'true';
+  for (const row of [...$('host-list').children].slice(12)) row.classList.toggle('hidden', expanded);
+  $('host-more').setAttribute('aria-expanded', String(!expanded));
+  $('host-more').textContent = expanded ? `SHOW ${$('host-list').children.length - 12} MORE HOSTS` : 'SHOW FEWER HOSTS';
+});
 
 lead.addEventListener('submit', async event => {
   event.preventDefault();

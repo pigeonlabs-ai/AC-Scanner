@@ -1020,8 +1020,12 @@ run_scan() {
     local limited_hosts
     limited_hosts=$(mktemp)
     _register_tmp "$limited_hosts"
-    { echo "$domain"; grep -vxF "$domain" raw/subdomains.txt | sort -u || true; } \
-      | awk -v limit="$MAX_HOSTS" 'NR <= limit' > "$limited_hosts"
+    if [[ "${PUBLIC_ONLY:-0}" == "1" && -f "$SCRIPT_DIR/select_hosts.py" ]]; then
+      python3 "$SCRIPT_DIR/select_hosts.py" "$domain" "$MAX_HOSTS" < raw/subdomains.txt > "$limited_hosts"
+    else
+      { echo "$domain"; grep -vxF "$domain" raw/subdomains.txt | sort -u || true; } \
+        | awk -v limit="$MAX_HOSTS" 'NR <= limit' > "$limited_hosts"
+    fi
     cp "$limited_hosts" raw/subdomains.txt
     SUBDOMAIN_COUNT=$(count_lines raw/subdomains.txt)
   fi
@@ -1078,7 +1082,7 @@ run_scan() {
     verbose "dnsx completed, processing results"
     if [[ -f live/domains_resolved.jsonl ]] && [[ -s live/domains_resolved.jsonl ]]; then
       if [[ "${PUBLIC_ONLY:-0}" == "1" ]]; then
-        python3 "$SCRIPT_DIR/public_dns.py" < live/domains_resolved.jsonl > live/domains.txt
+        python3 "$SCRIPT_DIR/public_dns.py" "$domain" < live/domains_resolved.jsonl > live/domains.txt
       else
         jq -r 'select(.status_code != "NXDOMAIN") | .host // empty' live/domains_resolved.jsonl 2>/dev/null | sort -u > live/domains.txt 2>/dev/null || true
       fi

@@ -67,6 +67,11 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .waiting > p:not(.section-kicker) { font-size: 1.3rem; }
 .waiting-note { max-width: 600px; font-size: .95rem !important; line-height: 1.5; }
 .waiting-ring { width: 60px; height: 60px; border: 7px solid var(--paper); border-top-color: #777; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 40px; }
+.scan-progress { width: min(620px, 100%); margin: 32px auto 8px; }
+.scan-progress-track { height: 8px; background: #555; text-align: left; }
+.scan-progress-track span { display: block; width: 0; height: 100%; background: var(--paper); transition: width .4s ease; }
+.scan-progress-meta { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; font: 700 .8rem/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .07em; text-align: left; }
+.scan-heartbeat { font-size: .8rem !important; color: #c8c8c8; }
 .waiting.is-error .waiting-ring { display: none; }
 .retry-button { border: 2px solid var(--paper); background: var(--paper); color: var(--ink); padding: 18px 34px; margin-top: 25px; font-size: .9rem; font-weight: 900; letter-spacing: .06em; }
 .retry-button:hover { background: var(--ink); color: var(--paper); }
@@ -109,6 +114,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .host-track { height: 6px; background: #d0d0d0; }
 .host-track > span { display: block; height: 100%; background: var(--ink); }
 .host-status { text-align: right; color: var(--muted); }
+.host-more { display: block; margin: -48px 0 64px; padding: 12px 0; border: 0; border-bottom: 2px solid currentColor; background: transparent; color: inherit; font: 800 .9rem/1.2 Inter, Arial, sans-serif; letter-spacing: .06em; }
+.host-more:hover { opacity: .6; }
 .port-heading { justify-content: flex-start; gap: clamp(25px, 5vw, 90px); }
 .port-heading > strong { font-size: clamp(8rem, 25vw, 27rem); }
 .story-ports .story-copy { margin: 28px 0 45px; }

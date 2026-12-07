@@ -6,7 +6,7 @@ The score is the percentage of assessed public HTTPS and SSH endpoints that show
 
 ## Architecture
 
-Vercel hosts the website and its API. A dedicated Supabase project stores scan jobs and results. A separate worker runs the scanner and saves results. The worker discovers up to 100 public hosts associated with the submitted domain, then checks selected web and SSH ports. Contact requests go to the Pigeon Labs website lead API with the scanned domain.
+Vercel hosts the website and its API. A dedicated Supabase project stores scan jobs, live stage updates, and results. A separate worker runs the scanner and saves results. The queue accepts up to 20 waiting jobs. The worker selects up to 100 public host candidates associated with the submitted domain, then checks selected web and SSH ports. Contact requests go to the Pigeon Labs website lead API with the scanned domain.
 
 ## Local preview
 

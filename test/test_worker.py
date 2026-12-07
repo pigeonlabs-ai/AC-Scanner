@@ -78,11 +78,26 @@ class WorkerTests(unittest.TestCase):
         records = '\n'.join([
             json.dumps({"host": "safe.example.org", "a": ["8.8.8.8"]}),
             json.dumps({"host": "private.example.org", "a": ["10.0.0.1"]}),
-            json.dumps({"host": "mixed.example.org", "a": ["8.8.8.8", "127.0.0.1"]})
+            json.dumps({"host": "mixed.example.org", "a": ["8.8.8.8", "127.0.0.1"]}),
+            json.dumps({"host": "other.example.net", "a": ["8.8.8.8"]}),
+            json.dumps({"host": "bad.example.org\nother.example.org", "a": ["8.8.8.8"]})
         ])
-        result = subprocess.run([sys.executable, str(ROOT / "worker" / "public_dns.py")],
+        result = subprocess.run([sys.executable, str(ROOT / "worker" / "public_dns.py"), "example.org"],
                                 input=records, capture_output=True, text=True, check=True)
         self.assertEqual(result.stdout.strip(), "safe.example.org")
+
+    def test_host_selection_prioritizes_services_and_rejects_other_domains(self):
+        names = '\n'.join([f"152-130-1-{n}.tic.va.gov" for n in range(120)] +
+                          ["www.va.gov", "api.va.gov", "va.gov", "outside.example.net"])
+        result = subprocess.run([sys.executable, str(ROOT / "worker" / "select_hosts.py"), "va.gov", "5"],
+                                input=names, capture_output=True, text=True, check=True)
+        selected = result.stdout.splitlines()
+        self.assertEqual(selected[:3], ["va.gov", "api.va.gov", "www.va.gov"])
+        self.assertEqual(len(selected), 5)
+        self.assertNotIn("outside.example.net", selected)
+
+    def test_scan_stage_marker(self):
+        self.assertEqual(worker.STEP_MARKER.search("\x1b[1;37m[4/6] TLS/Crypto Analysis").group(1), "4")
 
 
 if __name__ == "__main__":

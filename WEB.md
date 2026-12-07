@@ -24,7 +24,11 @@ The host lineup includes discovered names that did not resolve or yield assessab
 
 The worker processes one scan at a time per replica. Jobs that remain running for 20 minutes after a worker interruption are retried once. The public API limits a requester to five scans per hour and reuses a recent result for the same domain for 10 minutes. The worker stops each scan after `SCAN_TIMEOUT_MS` (default 10 minutes).
 
+The production Railway service currently has one replica, so it runs one scan at a time. The queue accepts at most 20 waiting jobs. The worker records its current scan stage and updates the timestamp while a stage runs. The site displays those stages rather than an estimated completion percentage. For an existing Supabase project, run [`supabase/migrations/20261206_queue_progress.sql`](supabase/migrations/20261206_queue_progress.sql) in the SQL editor before deploying the updated API and worker. New projects can run the full schema.
+
 For broad root domains, the worker retains up to 100 discovered hosts, caps subdomain discovery at two minutes, and probes TLS and SSH endpoints concurrently. The score still counts only endpoints whose cryptography could be assessed. A submitted subdomain has a narrower discovery scope than its root domain, so the two reports may cover different hosts.
+
+The 100 names are selected candidates, not 100 assessed services. The worker now prioritizes the submitted domain, common public service names, and shallower subdomains before less likely hosts. Resolved names without an assessable HTTPS or SSH response remain visible in the lineup for scope but do not enter the score.
 
 ## Local checks
 

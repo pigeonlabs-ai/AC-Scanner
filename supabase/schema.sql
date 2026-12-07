@@ -9,6 +9,7 @@ create table if not exists public.scans (
   raw_cbom jsonb,
   raw_stats jsonb,
   error text,
+  progress jsonb,
   attempts integer not null default 0,
   created_at timestamptz not null default now(),
   started_at timestamptz,
@@ -19,12 +20,14 @@ create index if not exists scans_ip_created_idx on public.scans (requester_ip, c
 create index if not exists scans_target_created_idx on public.scans (target, created_at desc);
 
 alter table public.scans enable row level security;
+alter table public.scans add column if not exists progress jsonb;
 revoke all on public.scans from anon, authenticated;
 
 create or replace function public.submit_scan(p_target text, p_requester_ip text)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v_id uuid;
 begin
+  perform pg_advisory_xact_lock(732401);
   perform pg_advisory_xact_lock(hashtext(p_requester_ip));
   select id into v_id from public.scans
     where target = p_target and created_at > now() - interval '10 minutes'
@@ -33,6 +36,9 @@ begin
   if v_id is not null then return v_id; end if;
   if (select count(*) from public.scans where requester_ip = p_requester_ip and created_at > now() - interval '1 hour') >= 5 then
     raise exception 'rate limit reached';
+  end if;
+  if (select count(*) from public.scans where status = 'queued') >= 20 then
+    raise exception 'scan queue full';
   end if;
   insert into public.scans(target, requester_ip) values (p_target, p_requester_ip) returning id into v_id;
   return v_id;

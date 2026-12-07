@@ -79,3 +79,15 @@ test('contact submission requires a completed scan', async () => {
   assert.equal(contact.code, 404);
   assert.equal(calls.length, 1);
 });
+
+test('full queue returns a capacity message', async () => {
+  globalThis.fetch = async url => new Response(JSON.stringify(String(url).includes('submit_scan')
+    ? { message: 'scan queue full' } : []), {
+    status: String(url).includes('submit_scan') ? 400 : 200,
+    headers: { 'Content-Type': 'application/json' }
+  });
+  const rejected = response();
+  await scan({ method: 'POST', body: { target: 'pigeonlabs.ai' }, headers: { 'x-forwarded-for': '8.8.8.8' } }, rejected);
+  assert.equal(rejected.code, 503);
+  assert.match(rejected.body.error, /at capacity/);
+});
