@@ -20,6 +20,7 @@ export default async function handler(req, res) {
     });
     return res.status(202).json({ ok: true });
   } catch (error) {
+    console.error('Scan notification subscription failed', { status: error.status, message: error.message });
     if (/scan not found/i.test(error.message)) return res.status(404).json({ error: 'Scan not found.' });
     if (/notification (?:rate )?limit reached/i.test(error.message)) return res.status(429).json({ error: 'Notification limit reached for this scan.' });
     return res.status(502).json({ error: 'Could not save your email. Please try again.' });
