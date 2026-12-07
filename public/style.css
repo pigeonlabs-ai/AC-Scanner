@@ -106,6 +106,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .story-score .story-bottom { margin-top: clamp(22px, 4vh, 42px); }
 #score-title:focus { outline: none; }
 .story-kex { background: var(--paper); color: var(--ink); }
+.story-kex .score-line span { font-size: clamp(3.5rem, 8vw, 7rem); line-height: 1; white-space: nowrap; }
 .story-kex h2 { margin-top: 22px; }
 .story-https { background: var(--ink); color: var(--paper); }
 .story-ssh { background: var(--soft); color: var(--ink); }
