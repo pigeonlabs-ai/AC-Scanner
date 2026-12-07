@@ -33,6 +33,10 @@ function showWaiting(copy) {
   hide('retry-button');
   if (!demoMode && !notify.dataset.registered) show('scan-notify');
   if (demoMode) hide('scan-notify');
+  if (demoMode) hide('copy-scan-link');
+  else show('copy-scan-link');
+  setText('copy-link-message', '');
+  setText('copy-scan-link', 'COPY SCAN LINK');
   setWaitingStatus(demoMode ? 'demo' : 'queued', copy);
   scrollTo('waiting');
 }
@@ -48,8 +52,8 @@ function setWaitingStatus(status, copy) {
   }
   document.querySelector('.waiting-note').textContent = demo
     ? 'This is illustrative data for the layout. No scan of Google ran.'
-    : queued ? 'The worker has not started this job. Save this URL to return later.'
-      : 'Discovery and service checks can take several minutes. Save this URL to return later.';
+    : queued ? 'The worker has not started this job. Copy your link to return later.'
+      : 'Discovery and service checks can take several minutes. Copy your link to return later.';
 }
 function showScanProgress(progress) {
   show('scan-progress');
@@ -71,6 +75,8 @@ function showFailure(copy) {
   hide('scan-progress');
   hide('scan-heartbeat');
   hide('scan-notify');
+  hide('copy-scan-link');
+  hide('copy-link-message');
   setText('waiting-kicker', 'SCAN INTERRUPTED');
   $('waiting-title').innerHTML = 'WE COULDN’T<br><span>FINISH THIS ONE.</span>';
   setText('waiting-copy', copy);
@@ -154,6 +160,19 @@ $('retry-button').addEventListener('click', () => {
   setText('form-message', demoMode ? 'Illustrative data for google.com. No Google scan ran.' : '');
   scrollTo('start');
   $('target').focus({ preventScroll: true });
+});
+
+$('copy-scan-link').addEventListener('click', async () => {
+  if (!currentScanId || demoMode) return;
+  const url = new URL('/', location.origin);
+  url.searchParams.set('scan', currentScanId);
+  try {
+    await navigator.clipboard.writeText(url.href);
+    setText('copy-scan-link', 'LINK COPIED');
+    setText('copy-link-message', 'Your scan link is ready to paste.');
+  } catch {
+    setText('copy-link-message', 'Could not copy the link. You can copy this page address instead.');
+  }
 });
 
 notify.addEventListener('submit', async event => {

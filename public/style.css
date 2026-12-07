@@ -67,6 +67,9 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .waiting h2 { font-size: clamp(3.5rem, 7vw, 8rem); }
 .waiting > p:not(.section-kicker) { font-size: 1.3rem; }
 .waiting-note { max-width: 600px; font-size: .95rem !important; line-height: 1.5; margin: 12px 0 0; }
+.copy-scan-link { margin-top: 18px; padding: 14px 22px; border: 2px solid var(--paper); background: transparent; color: var(--paper); font-size: .85rem; font-weight: 900; letter-spacing: .08em; cursor: pointer; }
+.copy-scan-link:hover, .copy-scan-link:focus-visible { background: var(--paper); color: var(--ink); }
+.copy-link-message { min-height: 1.4em; margin: 10px 0 0; font-size: .85rem !important; color: #c8c8c8; }
 .waiting-ring { width: 54px; height: 54px; border: 7px solid var(--paper); border-top-color: #777; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 22px; }
 .scan-progress { width: min(620px, 100%); margin: 22px auto 4px; }
 .scan-progress-track { height: 8px; background: #555; text-align: left; }

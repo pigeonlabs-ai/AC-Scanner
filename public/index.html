@@ -54,7 +54,9 @@
         <div class="scan-progress-meta"><span id="scan-progress-step">PREPARING SCAN</span><span id="scan-progress-count">00 / 06</span></div>
       </div>
       <p class="scan-heartbeat hidden" id="scan-heartbeat"></p>
-      <p class="waiting-note">Full discovery can take several minutes. Keep this tab open, or save its URL to return later.</p>
+      <p class="waiting-note">Full discovery can take several minutes. You can return to this scan later.</p>
+      <button id="copy-scan-link" class="copy-scan-link" type="button">COPY SCAN LINK</button>
+      <p id="copy-link-message" class="copy-link-message" role="status" aria-live="polite"></p>
       <button id="retry-button" class="retry-button hidden" type="button">TRY AGAIN</button>
     </section>
 
