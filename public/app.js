@@ -87,6 +87,12 @@ function showFailure(copy) {
 }
 function showResult(data) {
   hide('waiting');
+  if (!demoMode && lead.dataset.submittedScanId !== currentScanId) {
+    lead.classList.remove('is-sent');
+    lead.reset();
+    lead.querySelector('button').disabled = false;
+    setText('lead-message', '');
+  }
   render(data);
   show('results');
   scanBusy(false);
@@ -353,7 +359,9 @@ lead.addEventListener('submit', async event => {
   setText('lead-message', 'Sending…');
   try {
     await api('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value, scanId: currentScanId, website: lead.elements.website.value }) });
-    setText('lead-message', 'Thanks. We’ll be in touch.');
+    lead.dataset.submittedScanId = currentScanId;
+    lead.classList.add('is-sent');
+    setText('lead-message', 'WE GOT IT. PIGEON LABS WILL BE IN TOUCH.');
     lead.reset();
   } catch (error) {
     setText('lead-message', error.message);

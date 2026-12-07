@@ -162,6 +162,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .lead-form .input-row button { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .lead-form .input-row button:hover { background: var(--ink); color: var(--paper); }
 .lead-form > p { min-height: 1.4em; font-size: .95rem; }
+.lead-form.is-sent label, .lead-form.is-sent .input-row, .lead-form.is-sent .privacy-note { display: none; }
+.lead-form.is-sent #lead-message { max-width: 790px; margin: 0; padding: 24px 0; border-top: 2px solid var(--paper); border-bottom: 2px solid var(--paper); font-size: clamp(1.5rem, 3vw, 2.8rem); font-weight: 900; line-height: 1.05; }
 .privacy-note { color: #d2d2d2; font-size: .875rem; line-height: 1.4; margin: 12px 0 0; }
 .honeypot { position: absolute; left: -9999px; }
 .restart { margin-top: 35px; text-underline-offset: 5px; width: max-content; }
