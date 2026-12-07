@@ -54,6 +54,13 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(payload["to"], ["person@example.com"])
         self.assertIn("?scan=00000000-0000-0000-0000-000000000001", payload["text"])
         self.assertEqual(request.headers["Idempotency-key"], "scan-notification/00000000-0000-0000-0000-000000000002")
+        self.assertEqual(request.headers["User-agent"], "PigeonLabsPQCScanner/1.0")
+
+    def test_cloudflare_rejection_is_identified_without_logging_html(self):
+        error = urllib.error.HTTPError("https://api.resend.com/emails", 403, "Forbidden",
+                                       {"Content-Type": "text/html"},
+                                       io.BytesIO(b"<html>Access denied. error code: 1010</html>"))
+        self.assertEqual(worker.notification_http_error(error), "HTTP 403: Cloudflare 1010")
 
     def test_illustrative_sample_summary(self):
         cbom, stats, hosts = sample_data.sample_input()

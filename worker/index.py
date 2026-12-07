@@ -280,9 +280,28 @@ def send_scan_notification(notification, scan):
     request = urllib.request.Request(
         "https://api.resend.com/emails", data=payload, method="POST",
         headers={"Authorization": f"Bearer {RESEND_KEY}", "Content-Type": "application/json",
+                 "User-Agent": "PigeonLabsPQCScanner/1.0", "Accept": "application/json",
                  "Idempotency-Key": f"scan-notification/{notification['id']}"})
     with urllib.request.urlopen(request, timeout=15) as response:
         return json.loads(response.read())
+
+
+def notification_http_error(error):
+    try:
+        body = error.read(2048).decode("utf-8", errors="replace")
+    except OSError:
+        body = ""
+    try:
+        message = json.loads(body).get("message", "")
+    except (ValueError, AttributeError):
+        message = ""
+    if message:
+        return f"HTTP {error.code}: {str(message)[:300]}"
+    cloudflare_code = re.search(r"error code:\s*(1\d{3})", body, re.IGNORECASE)
+    if cloudflare_code:
+        return f"HTTP {error.code}: Cloudflare {cloudflare_code.group(1)}"
+    content_type = error.headers.get("Content-Type", "unknown") if error.headers else "unknown"
+    return f"HTTP {error.code}: non-JSON response ({content_type[:60]})"
 
 
 def process_notification():
@@ -310,11 +329,7 @@ def process_notification():
             print(f"notification {notification['id']} accepted by email provider", flush=True)
     except Exception as error:
         if isinstance(error, urllib.error.HTTPError):
-            try:
-                provider_error = json.loads(error.read(2048)).get("message", "")
-            except (ValueError, AttributeError, OSError):
-                provider_error = ""
-            detail = f"HTTP {error.code}: {str(provider_error)[:300]}" if provider_error else f"HTTP {error.code}"
+            detail = notification_http_error(error)
         else:
             detail = str(error)[:300]
         print(f"notification {notification['id']} failed: {detail}", flush=True)
