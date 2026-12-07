@@ -16,6 +16,29 @@ sample_spec.loader.exec_module(sample_data)
 
 
 class WorkerTests(unittest.TestCase):
+    def test_scan_notification_sends_result_link_once_per_request(self):
+        notification = {"id": "00000000-0000-0000-0000-000000000002",
+                        "scan_id": "00000000-0000-0000-0000-000000000001",
+                        "email": "person@example.com"}
+        class Response:
+            def __enter__(self):
+                return self
+            def __exit__(self, *_):
+                return False
+            def read(self):
+                return b'{"id":"sent"}'
+
+        with patch.object(worker, "RESEND_KEY", "test-key"), \
+             patch.object(worker, "NOTIFICATION_FROM", "Pigeon Labs <scans@pigeonlabs.ai>"), \
+             patch.object(worker.urllib.request, "urlopen", return_value=Response()) as urlopen:
+            result = worker.send_scan_notification(notification, {"target": "example.com", "status": "completed"})
+        request = urlopen.call_args.args[0]
+        payload = json.loads(request.data)
+        self.assertEqual(result["id"], "sent")
+        self.assertEqual(payload["to"], ["person@example.com"])
+        self.assertIn("?scan=00000000-0000-0000-0000-000000000001", payload["text"])
+        self.assertEqual(request.headers["Idempotency-key"], "scan-notification/00000000-0000-0000-0000-000000000002")
+
     def test_illustrative_sample_summary(self):
         cbom, stats, hosts = sample_data.sample_input()
         report = worker.summarize(cbom, stats, hosts, hosts)

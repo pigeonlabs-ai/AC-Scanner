@@ -14,10 +14,13 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 
 ROOT = Path(__file__).resolve().parent.parent
 DB_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 DB_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+RESEND_KEY = os.environ.get("RESEND_API_KEY", "")
+NOTIFICATION_FROM = os.environ.get("SCAN_NOTIFICATION_FROM", "")
 TIMEOUT = int(os.environ.get("SCAN_TIMEOUT_MS", "600000")) / 1000
 STEPS = ("Validating target", "Discovering hosts", "Resolving DNS", "Checking web services",
          "Checking TLS cryptography", "Checking SSH cryptography", "Preparing report")
@@ -236,11 +239,70 @@ def run_scan(row):
         return summarize(cbom, stats, discovered_hosts, resolved_hosts), cbom, stats
 
 
+def send_scan_notification(notification, scan):
+    link = f"https://pqc.pigeonlabs.ai/?scan={notification['scan_id']}"
+    completed = scan["status"] == "completed"
+    subject = (f"Your scan for {scan['target']} is ready" if completed
+               else f"Your scan for {scan['target']} could not finish")
+    message = (f"Your Pigeon Labs scan for {scan['target']} is ready.\n\nView your results: {link}\n\n"
+               if completed else
+               f"Your Pigeon Labs scan for {scan['target']} could not finish.\n\nView the status and try again: {link}\n\n")
+    message += "You received this email because someone requested an update for this scan."
+    payload = json.dumps({"from": NOTIFICATION_FROM, "to": [notification["email"]],
+                          "subject": subject, "text": message}).encode()
+    request = urllib.request.Request(
+        "https://api.resend.com/emails", data=payload, method="POST",
+        headers={"Authorization": f"Bearer {RESEND_KEY}", "Content-Type": "application/json",
+                 "Idempotency-Key": f"scan-notification/{notification['id']}"})
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return json.loads(response.read())
+
+
+def process_notification():
+    if not RESEND_KEY or not NOTIFICATION_FROM:
+        return False
+    rows = db("rpc/claim_scan_notification", "POST", {}) or []
+    if not rows:
+        return False
+    notification = rows[0]
+    path = (f"scan_notifications?id=eq.{notification['id']}&status=eq.sending"
+            f"&claim_token=eq.{notification['claim_token']}&select=id")
+    try:
+        scans = db(f"scans?id=eq.{notification['scan_id']}&select=target,status") or []
+        if not scans or scans[0]["status"] not in ("completed", "failed"):
+            raise RuntimeError("Scan is not ready for notification")
+        sent = send_scan_notification(notification, scans[0])
+        if not sent.get("id"):
+            raise RuntimeError("Email provider did not confirm delivery request")
+        result = db(path, "PATCH", {"status": "sent", "claim_token": None,
+                    "sent_at": datetime.now(timezone.utc).isoformat(), "error": None},
+                    "return=representation")
+        if not result:
+            print(f"notification {notification['id']} claim expired after send", flush=True)
+        else:
+            print(f"notification {notification['id']} accepted by email provider", flush=True)
+    except Exception as error:
+        print(f"notification {notification['id']} failed: {error}", flush=True)
+        attempts = notification["attempts"]
+        retry_at = datetime.now(timezone.utc) + timedelta(minutes=2 ** attempts)
+        try:
+            db(path, "PATCH", {"status": "failed" if attempts >= 3 else "pending",
+                "claim_token": None, "next_attempt_at": retry_at.isoformat(),
+                "error": str(error)[:300]}, "return=representation")
+        except Exception as save_error:
+            print(f"notification {notification['id']} state update failed: {save_error}", flush=True)
+    return True
+
+
 def main():
     if not DB_URL or not DB_KEY:
         raise SystemExit("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")
+    if not RESEND_KEY or not NOTIFICATION_FROM:
+        print("Scan email notifications are disabled until RESEND_API_KEY and SCAN_NOTIFICATION_FROM are set", flush=True)
     while True:
         try:
+            if process_notification():
+                continue
             rows = db("rpc/claim_scan", "POST", {}) or []
             if not rows:
                 time.sleep(5)

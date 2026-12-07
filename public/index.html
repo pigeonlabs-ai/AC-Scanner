@@ -38,6 +38,17 @@
       <p class="section-kicker" id="waiting-kicker">SCAN IN PROGRESS</p>
       <h2 id="waiting-title">CHECKING PUBLIC<br><span>CRYPTOGRAPHY.</span></h2>
       <p id="waiting-copy" role="status">Discovering services and checking cryptographic posture.</p>
+      <div class="scan-notify" id="scan-notify">
+        <h3>GET THE LINK WHEN IT IS READY.</h3>
+        <p>Leave your email and we will send this scan result to you.</p>
+        <form id="notify-form">
+          <label class="visually-hidden" for="notify-email">Email address for this scan</label>
+          <div class="input-row"><input id="notify-email" name="email" type="email" placeholder="YOUR EMAIL" autocomplete="email" maxlength="254" required><button type="submit">EMAIL ME THE RESULT</button></div>
+          <input class="honeypot" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        </form>
+        <p class="notify-privacy">One email about this scan. No subscription.</p>
+        <p id="notify-message" role="status" aria-live="polite"></p>
+      </div>
       <div class="scan-progress hidden" id="scan-progress" role="progressbar" aria-label="Scan stage" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0">
         <div class="scan-progress-track"><span id="scan-progress-fill"></span></div>
         <div class="scan-progress-meta"><span id="scan-progress-step">PREPARING SCAN</span><span id="scan-progress-count">00 / 06</span></div>

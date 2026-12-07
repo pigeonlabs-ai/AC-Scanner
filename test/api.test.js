@@ -6,6 +6,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
 const { default: scan } = await import('../api/scan.js');
 const { default: result } = await import('../api/result.js');
 const { default: lead } = await import('../api/lead.js');
+const { default: notify } = await import('../api/notify.js');
 const id = '00000000-0000-0000-0000-000000000001';
 
 function response() {
@@ -108,4 +109,25 @@ test('result loads before the progress migration is applied', async () => {
   assert.equal(loaded.code, 200);
   assert.equal(loaded.body.report.score, 0);
   assert.equal(calls.length, 2);
+});
+
+test('scan completion email stores an address for the real scan with requester limits', async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify(id), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  const saved = response();
+  await notify({ method: 'POST', body: { scanId: id, email: ' PERSON@EXAMPLE.COM ', website: '' },
+    headers: { 'x-forwarded-for': '8.8.8.8, 10.0.0.1' } }, saved);
+  assert.equal(saved.code, 202);
+  assert.match(calls[0].url, /rpc\/subscribe_scan_notification/);
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    p_scan_id: id, p_email: 'person@example.com', p_requester_ip: '8.8.8.8'
+  });
+
+  const invalid = response();
+  await notify({ method: 'POST', body: { scanId: id, email: 'bad address' }, headers: {} }, invalid);
+  assert.equal(invalid.code, 400);
+  assert.equal(calls.length, 1);
 });

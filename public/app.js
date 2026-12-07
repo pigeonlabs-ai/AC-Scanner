@@ -1,12 +1,21 @@
 const $ = id => document.getElementById(id);
 const form = $('scan-form');
 const lead = $('lead-form');
+const notify = $('notify-form');
 const demoMode = new URLSearchParams(location.search).get('demo') === '1';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let currentScanId = null;
 let polling = false;
 let pollFailures = 0;
 let pollTimer = null;
+
+function resetNotificationForm() {
+  delete notify.dataset.registered;
+  notify.reset();
+  notify.querySelector('.input-row').classList.remove('hidden');
+  notify.querySelector('button').disabled = false;
+  setText('notify-message', '');
+}
 
 function setText(id, value) { $(id).textContent = value; }
 function show(id) { $(id).classList.remove('hidden'); }
@@ -22,6 +31,8 @@ function showWaiting(copy) {
   show('waiting');
   $('waiting').classList.remove('is-error');
   hide('retry-button');
+  if (!demoMode && !notify.dataset.registered) show('scan-notify');
+  if (demoMode) hide('scan-notify');
   setWaitingStatus(demoMode ? 'demo' : 'queued', copy);
   scrollTo('waiting');
 }
@@ -59,6 +70,7 @@ function showFailure(copy) {
   $('waiting').classList.add('is-error');
   hide('scan-progress');
   hide('scan-heartbeat');
+  hide('scan-notify');
   setText('waiting-kicker', 'SCAN INTERRUPTED');
   $('waiting-title').innerHTML = 'WE COULDN’T<br><span>FINISH THIS ONE.</span>';
   setText('waiting-copy', copy);
@@ -83,6 +95,7 @@ async function loadSample() {
 }
 
 if (demoMode) {
+  hide('scan-notify');
   $('target').value = 'google.com';
   $('target').readOnly = true;
   form.querySelector('label').textContent = 'Illustrative domain';
@@ -118,6 +131,7 @@ form.addEventListener('submit', async event => {
       return;
     }
     const data = await api('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: $('target').value }) });
+    if (currentScanId !== data.id) resetNotificationForm();
     currentScanId = data.id;
     history.replaceState({}, '', `/?scan=${encodeURIComponent(data.id)}`);
     showWaiting('Waiting for the worker to finish earlier scans.');
@@ -132,12 +146,33 @@ form.addEventListener('submit', async event => {
 $('retry-button').addEventListener('click', () => {
   clearTimeout(pollTimer);
   currentScanId = null;
+  resetNotificationForm();
+  show('scan-notify');
   pollFailures = 0;
   hide('waiting');
   history.replaceState({}, '', demoMode ? '/?demo=1' : '/');
   setText('form-message', demoMode ? 'Illustrative data for google.com. No Google scan ran.' : '');
   scrollTo('start');
   $('target').focus({ preventScroll: true });
+});
+
+notify.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentScanId || demoMode) return;
+  const button = notify.querySelector('button');
+  button.disabled = true;
+  setText('notify-message', 'Saving your email…');
+  try {
+    await api('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scanId: currentScanId, email: $('notify-email').value,
+        website: notify.elements.website.value }) });
+    notify.dataset.registered = 'true';
+    notify.querySelector('.input-row').classList.add('hidden');
+    setText('notify-message', 'You are on the list for this scan. We will email the link when it finishes.');
+  } catch (error) {
+    button.disabled = false;
+    setText('notify-message', error.message);
+  }
 });
 
 async function poll() {
