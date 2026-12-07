@@ -184,8 +184,8 @@ function render(data) {
   const grade = score == null ? null : score === 100 ? 'A' : score >= 90 ? 'B' : score >= 75 ? 'C' : score >= 50 ? 'D' : 'F';
   $('score-grade').classList.toggle('hidden', grade == null);
   if (grade != null) setText('score-grade-letter', grade);
-  setText('score-title', score == null ? 'NOT ENOUGH DATA TO SCORE.' : score === 100 ? 'PQC FOUND ON ALL CHECKED SERVICES.' : score >= 50 ? 'SOME SERVICES STILL LACK PQC.' : score > 0 ? 'MOST CHECKED SERVICES LACK PQC.' : 'NO PQC FOUND ON CHECKED SERVICES.');
-  setText('score-copy', demoMode ? 'These numbers are fictional examples for reviewing the design. No scan of Google ran, and this score says nothing about its actual PQC posture.' : score == null ? 'We could not assess the key exchange of any public HTTPS or SSH service, so there is no overall score.' : `${r.score_safe ?? 0} of ${r.score_assessed ?? 0} assessed public HTTPS and SSH services used PQC safe key exchange. The score is that share out of 100. It does not cover services we could not check, digital signatures, or private systems.`);
+  setText('score-title', score == null ? 'NOT ENOUGH DATA TO GRADE.' : score === 100 ? 'POST QUANTUM CRYPTOGRAPHY FOUND.' : score >= 50 ? 'POST QUANTUM CRYPTOGRAPHY IS PARTIAL.' : score > 0 ? 'POST QUANTUM CRYPTOGRAPHY IS RARE.' : 'NO POST QUANTUM CRYPTOGRAPHY FOUND.');
+  setText('score-copy', demoMode ? 'Illustrative result only. No Google services were scanned. Scroll to see how the report works.' : score == null ? 'We could not gather enough public cryptography to grade this scan. Scroll to see what responded and what did not.' : 'This is a snapshot of the public cryptography we could observe. Scroll for the evidence, scan scope, and what to address first.');
   setText('kex-score', kexScore == null ? 'N/A' : String(r.score_safe ?? 0));
   setText('kex-total', kexScore == null ? '' : `/ ${r.score_assessed ?? 0}`);
   document.querySelector('.story-kex .score-line span').classList.toggle('hidden', kexScore == null);
