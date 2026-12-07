@@ -59,7 +59,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .scan-form .input-row button[aria-busy="true"]::after { content: ''; display: inline-block; width: 12px; height: 12px; margin-left: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: middle; animation: spin .7s linear infinite; }
 .form-message { font-size: .88rem; color: #d4d4d4; margin: 10px 0 0; min-height: 1.5em; }
 
-.section-kicker { margin: 0 0 28px; }
+.section-kicker { margin: 0 0 28px; font-size: clamp(1.2rem, 1.9vw, 1.8rem); line-height: 1.15; letter-spacing: .06em; }
 .waiting h2 span, .story-next h2 span, .cta h2 span { color: inherit; }
 
 .waiting { min-height: 90svh; background: var(--ink); color: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 22px; }
@@ -90,17 +90,18 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .score-line { display: flex; align-items: baseline; gap: 20px; }
 .score-line strong { font: 900 clamp(10rem, 33vw, 38rem)/.82 Inter, Arial, sans-serif; letter-spacing: -.105em; font-variant-numeric: tabular-nums; }
 .score-line span { font-size: clamp(1.2rem, 3vw, 3rem); font-weight: 900; }
-.story-score { background: var(--ink); color: var(--paper); }
-.score-name { font-size: clamp(3.5rem, 8vw, 8rem); font-weight: 900; line-height: .9; letter-spacing: -.075em; margin: 0 0 28px; }
-.story-score .score-line { align-items: flex-end; flex-wrap: wrap; column-gap: clamp(40px, 9vw, 140px); row-gap: 24px; }
+.story-score { min-height: calc(100svh - 50px); padding-block: clamp(26px, 4vh, 48px) 22px; background: var(--ink); color: var(--paper); }
+.score-name { font-size: clamp(2.5rem, 5.5vw, 5.5rem); font-weight: 900; line-height: .9; letter-spacing: -.075em; margin: 0 0 20px; }
+.story-score .score-line { align-items: flex-end; flex-wrap: wrap; column-gap: clamp(30px, 6vw, 90px); row-gap: 18px; }
 .score-grade, .score-number { display: flex; flex-direction: column; }
 .score-grade small, .score-number small { font-size: clamp(.8rem, 1.4vw, 1.15rem); font-weight: 800; letter-spacing: .1em; }
-.score-grade b { font-size: clamp(14rem, 34vw, 34rem); font-weight: 900; line-height: .76; letter-spacing: -.08em; }
+.score-grade b { font-size: clamp(11rem, 30vh, 19rem); font-weight: 900; line-height: .76; letter-spacing: -.08em; }
 .score-number { border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; padding: 12px 4px 8px; margin-bottom: 6px; }
 .score-number > div { display: flex; align-items: baseline; gap: 10px; }
-.story-score .score-number strong { font-size: clamp(6rem, 12vw, 12rem); }
+.story-score .score-number strong { font-size: clamp(5rem, 9vw, 9rem); }
 .story-score .score-number span { font-size: clamp(1rem, 2.5vw, 2.4rem); }
-.story-score h2 { margin-top: 22px; }
+.story-score h2 { font-size: clamp(2.7rem, 5.1vw, 5.5rem); line-height: .94; letter-spacing: -.065em; margin-top: 20px; }
+.story-score .story-copy { margin: 16px 0 28px; font-size: clamp(1rem, 1.5vw, 1.35rem); }
 #score-title:focus { outline: none; }
 .story-kex { background: var(--paper); color: var(--ink); }
 .story-kex h2 { margin-top: 22px; }
@@ -161,6 +162,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
   .hero .input-row input { min-height: 60px; padding: 13px 15px; }
   .hero .input-row button { min-height: 60px; width: 60px; flex: none; }
   .story h2 { font-size: clamp(3.2rem, 10vw, 5.5rem); }
+  .story-score h2 { font-size: clamp(1.85rem, 7.6vw, 3rem); }
   .score-line strong { font-size: clamp(7.5rem, 35vw, 17rem); }
   .score-grade b { font-size: clamp(11rem, 42vw, 17rem); }
   .story-score .score-number strong { font-size: clamp(5rem, 19vw, 9rem); }
