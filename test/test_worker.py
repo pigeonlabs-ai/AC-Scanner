@@ -1,9 +1,11 @@
 import importlib.util
+import io
 import json
 from pathlib import Path
 import subprocess
 import sys
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,6 +18,20 @@ sample_spec.loader.exec_module(sample_data)
 
 
 class WorkerTests(unittest.TestCase):
+    def test_email_provider_rejection_records_its_reason(self):
+        notification = {"id": "00000000-0000-0000-0000-000000000002",
+                        "scan_id": "00000000-0000-0000-0000-000000000001",
+                        "claim_token": "00000000-0000-0000-0000-000000000003",
+                        "attempts": 1}
+        error = urllib.error.HTTPError("https://api.resend.com/emails", 403, "Forbidden", {},
+                                       io.BytesIO(b'{"message":"Sending domain is not verified"}'))
+        with patch.object(worker, "RESEND_KEY", "test-key"), \
+             patch.object(worker, "NOTIFICATION_FROM", "Pigeon Labs <scans@example.org>"), \
+             patch.object(worker, "db", side_effect=[[notification], [{"target": "example.org", "status": "completed"}], [{"id": notification["id"]}]]) as database, \
+             patch.object(worker, "send_scan_notification", side_effect=error):
+            self.assertTrue(worker.process_notification())
+        self.assertIn("Sending domain is not verified", database.call_args.args[2]["error"])
+
     def test_scan_notification_sends_result_link_once_per_request(self):
         notification = {"id": "00000000-0000-0000-0000-000000000002",
                         "scan_id": "00000000-0000-0000-0000-000000000001",
@@ -97,6 +113,20 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(unknown["https"]["assessed"], 1)
         unassessed = worker.summarize({"assets": [{**tls, "key_exchange": {}}]}, stats)
         self.assertIsNone(unassessed["readiness_score"])
+
+    def test_unanswered_ports_are_unconfirmed_and_do_not_affect_score(self):
+        tls = {"asset": {"host": "example.org", "port": 443}, "tls_enabled": True,
+               "probe_status": "success", "key_exchange": {"pqc_hybrid": True}}
+        unanswered_ssh = {"asset": {"host": "example.org", "port": 22},
+                          "probe_status": "timeout", "key_exchange": {"pqc_safe_count": 0}}
+        report = worker.summarize({"assets": [tls, unanswered_ssh]},
+                                  {"scan_info": {"domain": "example.org", "scan_ports": "22,443"}},
+                                  ["example.org"], ["example.org"], ["example.org:8443"])
+        self.assertEqual(report["readiness_score"], 100)
+        self.assertEqual(report["score_assessed"], 1)
+        self.assertEqual(report["unconfirmed_web"], 1)
+        self.assertEqual(report["unconfirmed_ssh"], 1)
+        self.assertEqual(report["hosts"][0]["unconfirmed_web"], 1)
 
     def test_public_dns_filter(self):
         records = '\n'.join([

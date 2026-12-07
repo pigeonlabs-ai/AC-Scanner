@@ -72,7 +72,7 @@ def save_progress(row, step):
         print(f"scan {row['id']} progress update failed: {error}", flush=True)
 
 
-def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
+def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None, unconfirmed_web=None):
     assets = cbom.get("assets") or []
     https = [a for a in assets if a.get("tls_enabled") and not a.get("ssh_banner")]
     ssh = [a for a in assets if a.get("ssh_banner") or a.get("ssh_version")]
@@ -95,6 +95,11 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
     if resolved_hosts is None:
         resolved = set(discovered)
     by_host = {}
+    unconfirmed_by_host = {}
+    for endpoint in unconfirmed_web or []:
+        host, separator, port = endpoint.rpartition(":")
+        if separator and port.isdigit():
+            unconfirmed_by_host[host] = unconfirmed_by_host.get(host, 0) + 1
     for host in discovered:
         records = [a for a in assets if ((a.get("asset") or {}).get("host") or a.get("_host")) == host]
         crypto = [a for a in records if a in assessed_https or a in assessed_ssh]
@@ -107,6 +112,8 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
             "pqc_safe": pqc,
             "score": round(pqc / len(crypto) * 100) if crypto else None,
         }
+        if unconfirmed_web is not None:
+            by_host[host]["unconfirmed_web"] = unconfirmed_by_host.get(host, 0)
     hosts = [by_host[host] for host in sorted(by_host, key=lambda h: (h != target, h))]
     scan_ports = (stats.get("scan_info") or {}).get("scan_ports", "")
     ports = []
@@ -138,7 +145,7 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
         issues.append({"title": "SSH migration opportunity", "detail": "No observed SSH endpoint uses PQC-safe key exchange."})
     if not assets:
         issues.append({"title": "No services observed", "detail": "The scanner could not assess exposed services for this target."})
-    return {
+    report = {
         "readiness_score": readiness,
         "score": readiness,
         "score_safe": safe,
@@ -155,6 +162,13 @@ def summarize(cbom, stats, discovered_hosts=None, resolved_hosts=None):
         "method": "Observed public PQC key exchange score: assessed HTTPS and SSH endpoints with PQC safe key exchange divided by all assessed HTTPS and SSH endpoints. Classical TLS and certificate health earn no PQC credit. Unassessed services, digital signatures, and private systems are outside the score.",
         "generated_at": cbom.get("generated_at")
     }
+    if unconfirmed_web is not None:
+        report["unconfirmed_web"] = len(unconfirmed_web)
+        report["unconfirmed_ssh"] = sum(
+            a.get("probe_status") == "timeout" and
+            int((a.get("asset") or {}).get("port") or a.get("_port") or 0) in (22, 2222)
+            for a in assets)
+    return report
 
 
 def validate_target(target):
@@ -179,7 +193,10 @@ def run_scan(row):
         child_env = {key: value for key, value in os.environ.items() if not key.startswith("SUPABASE_")}
         env = {**child_env, "PUBLIC_ONLY": "1", "MAX_HOSTS": "100", "SKIP_VERSION_CHECK": "1",
                "SCRIPT_DIR": str(work), "SUBFINDER_TIMEOUT": "120", "PARALLEL_TLS_WORKERS": "12",
-               "SSH_SCAN_WORKERS": "12"}
+               "SSH_SCAN_WORKERS": "12", "SSH_CONNECT_TIMEOUT": "3",
+               "SSH_PRIORITY_HOSTS": f"{target},www.{target}", "HTTPX_TIMEOUT": "3",
+               "HTTPX_PRIORITY_TIMEOUT": "10"}
+        stage_started = time.monotonic()
         process = subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, start_new_session=True, text=True, errors="replace")
         stages = queue.Queue()
@@ -192,26 +209,31 @@ def run_scan(row):
                     del tail[:40]
                 marker = STEP_MARKER.search(line)
                 if marker:
-                    stages.put(int(marker.group(1)))
+                    stages.put((int(marker.group(1)), time.monotonic()))
 
         reader = threading.Thread(target=read_output, daemon=True)
         reader.start()
         deadline = time.monotonic() + TIMEOUT
         step = 0
+        stage_seconds = {}
         last_update = time.monotonic()
         try:
             while process.poll() is None or not stages.empty():
                 if time.monotonic() >= deadline:
                     raise subprocess.TimeoutExpired(command, TIMEOUT)
                 try:
-                    next_step = stages.get(timeout=1)
+                    next_step, next_started = stages.get(timeout=1)
                 except queue.Empty:
-                    next_step = step
+                    next_step, next_started = step, None
                 if next_step > step or time.monotonic() - last_update >= 15:
+                    if next_step > step and next_started is not None:
+                        stage_seconds[STEPS[step]] = round(next_started - stage_started, 1)
+                        stage_started = next_started
                     step = max(step, next_step)
                     save_progress(row, step)
                     last_update = time.monotonic()
             reader.join(timeout=2)
+            stage_seconds[STEPS[step]] = round(time.monotonic() - stage_started, 1)
         except LeaseLost:
             os.killpg(process.pid, signal.SIGKILL)
             process.wait()
@@ -231,12 +253,16 @@ def run_scan(row):
         cbom = json.loads(cbom_path.read_text())
         stats_path = cbom_path.parent.parent / "reports" / "scan_stats.json"
         stats = json.loads(stats_path.read_text()) if stats_path.exists() else {}
+        stats["stage_seconds"] = stage_seconds
+        print(f"scan {row['id']} stage_seconds={json.dumps(stage_seconds)}", flush=True)
         output_dir = cbom_path.parent.parent
         discovered_path = output_dir / "raw" / "subdomains.txt"
         resolved_path = output_dir / "live" / "domains.txt"
+        unconfirmed_path = output_dir / "services" / "http_unconfirmed.txt"
         discovered_hosts = discovered_path.read_text().splitlines() if discovered_path.exists() else []
         resolved_hosts = resolved_path.read_text().splitlines() if resolved_path.exists() else []
-        return summarize(cbom, stats, discovered_hosts, resolved_hosts), cbom, stats
+        unconfirmed_web = unconfirmed_path.read_text().splitlines() if unconfirmed_path.exists() else []
+        return summarize(cbom, stats, discovered_hosts, resolved_hosts, unconfirmed_web), cbom, stats
 
 
 def send_scan_notification(notification, scan):
@@ -282,13 +308,21 @@ def process_notification():
         else:
             print(f"notification {notification['id']} accepted by email provider", flush=True)
     except Exception as error:
-        print(f"notification {notification['id']} failed: {error}", flush=True)
+        if isinstance(error, urllib.error.HTTPError):
+            try:
+                provider_error = json.loads(error.read(2048)).get("message", "")
+            except (ValueError, AttributeError, OSError):
+                provider_error = ""
+            detail = f"HTTP {error.code}: {str(provider_error)[:300]}" if provider_error else f"HTTP {error.code}"
+        else:
+            detail = str(error)[:300]
+        print(f"notification {notification['id']} failed: {detail}", flush=True)
         attempts = notification["attempts"]
         retry_at = datetime.now(timezone.utc) + timedelta(minutes=2 ** attempts)
         try:
             db(path, "PATCH", {"status": "failed" if attempts >= 3 else "pending",
                 "claim_token": None, "next_attempt_at": retry_at.isoformat(),
-                "error": str(error)[:300]}, "return=representation")
+                "error": detail[:300]}, "return=representation")
         except Exception as save_error:
             print(f"notification {notification['id']} state update failed: {save_error}", flush=True)
     return True

@@ -1161,7 +1161,7 @@ run_scan() {
       done < live/domains.txt
     
       # Run httpx with explicit URL targets instead of -ports (avoids double http/https probing)
-      httpx -silent -l "$httpx_targets" -timeout "$SCAN_TIMEOUT" -json 2>/dev/null >> services/http.jsonl &
+      httpx -silent -l "$httpx_targets" -timeout "${HTTPX_TIMEOUT:-$SCAN_TIMEOUT}" -json 2>/dev/null >> services/http.jsonl &
       HTTPX_PID=$!
       
       # Monitor progress with spinner
@@ -1196,12 +1196,38 @@ run_scan() {
         printf '%b\n' "  ${YELLOW}⚠ httpx exited with code $httpx_exit — results may be incomplete${NC}"
         verbose "httpx failed with exit code $httpx_exit"
       fi
+      # Spend the longer wait only when the submitted host or its www host had no response.
+      if [[ "${HTTPX_TIMEOUT:-$SCAN_TIMEOUT}" =~ ^[0-9]+$ ]] &&
+         [[ "${HTTPX_PRIORITY_TIMEOUT:-$SCAN_TIMEOUT}" =~ ^[0-9]+$ ]] &&
+         (( ${HTTPX_PRIORITY_TIMEOUT:-$SCAN_TIMEOUT} > ${HTTPX_TIMEOUT:-$SCAN_TIMEOUT} )); then
+        local priority_host retry_targets candidate
+        retry_targets=$(mktemp)
+        _register_tmp "$retry_targets"
+        for priority_host in "$domain" "www.$domain"; do
+          if grep -Fqx "$priority_host" live/domains.txt &&
+             ! jq -e --arg h "$priority_host" 'select(.host == $h)' services/http.jsonl >/dev/null 2>&1; then
+            while IFS= read -r candidate; do
+              case "$candidate" in
+                "http://$priority_host:"*|"https://$priority_host:"*) printf '%s\n' "$candidate" >> "$retry_targets" ;;
+              esac
+            done < "$httpx_targets"
+          fi
+        done
+        if [[ -s "$retry_targets" ]]; then
+          httpx -silent -l "$retry_targets" -timeout "$HTTPX_PRIORITY_TIMEOUT" -json 2>/dev/null >> services/http.jsonl || true
+        fi
+      fi
+      # An absent response is unconfirmed, not evidence that the port is closed.
+      sed -E 's|^https?://||' "$httpx_targets" | sort -u > services/http_targets.txt
+      jq -r 'select(.host != null and .port != null) | "\(.host):\(.port)"' services/http.jsonl | sort -u > services/http_responded.txt
+      comm -23 services/http_targets.txt services/http_responded.txt > services/http_unconfirmed.txt
       # Temp file cleaned up by EXIT trap
 
       HTTP_COUNT=$(count_lines services/http.jsonl)
       verbose "httpx completed (exit=$httpx_exit), found $HTTP_COUNT web services"
     else
       touch services/http.jsonl
+      touch services/http_unconfirmed.txt
       HTTP_COUNT=0
       verbose "Skipping httpx - no live domains to scan"
     fi

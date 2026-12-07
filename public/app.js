@@ -260,7 +260,7 @@ function render(data) {
   const assessedSsh = ssh.assessed ?? ssh.count ?? 0;
   setText('ssh-figure', assessedSsh ? `${ssh.pqc_safe ?? 0}/${assessedSsh}` : 'N/A');
   setText('ssh-title', assessedSsh ? 'SSH WITH PQC KEY EXCHANGE.' : ssh.count ? 'PQC STATUS UNKNOWN.' : 'NO SSH OBSERVED.');
-  setText('ssh-copy', demoMode ? 'This fictional example has no SSH result. No Google service was tested.' : assessedSsh ? `${ssh.pqc_safe ?? 0} of ${assessedSsh} assessed SSH endpoints offered a PQC safe key exchange option. Conventional SSH posture: ${ssh.score ?? 'unavailable'}/100.` : ssh.count ? 'SSH responded, but the scan could not assess its key exchange. It did not count toward the PQC score.' : 'No SSH service was observed on the selected ports. Its absence does not lower the PQC score.');
+  setText('ssh-copy', demoMode ? 'This fictional example has no SSH result. No Google service was tested.' : assessedSsh ? `${ssh.pqc_safe ?? 0} of ${assessedSsh} assessed SSH endpoints offered a PQC safe key exchange option. Conventional SSH posture: ${ssh.score ?? 'unavailable'}/100.` : ssh.count ? 'SSH responded, but the scan could not assess its key exchange. It did not count toward the PQC score.' : r.unconfirmed_ssh ? `${r.unconfirmed_ssh} SSH port checks did not respond in time. Their status is unconfirmed and does not lower the PQC score.` : 'No SSH service was observed on the selected ports. Its absence does not lower the PQC score.');
   setText('surface-figure', String(r.assets ?? 0));
   setText('surface-title', (r.assets || 0) === 1 ? 'SERVICE OBSERVED.' : 'SERVICES OBSERVED.');
   const discoveredCount = r.hosts?.length ?? r.subdomains ?? 0;
@@ -300,14 +300,14 @@ function render(data) {
     measure.append(ratio, track);
     const status = document.createElement('span');
     status.className = 'host-status';
-    status.textContent = !host.resolved ? 'NO DNS' : !host.assessed ? host.services ? 'NO CRYPTO DATA' : 'NO SERVICE SEEN' : host.score === 100 ? 'PQC OBSERVED' : host.score > 0 ? 'PARTIAL' : 'CLASSICAL';
+    status.textContent = !host.resolved ? 'NO DNS' : !host.assessed ? host.services ? 'NO CRYPTO DATA' : host.unconfirmed_web ? 'NO WEB RESPONSE IN TIME' : 'NO SERVICE SEEN' : host.score === 100 ? 'PQC OBSERVED' : host.score > 0 ? 'PARTIAL' : 'CLASSICAL';
     row.append(number, name, measure, status);
     hostList.append(row);
   }
   const ports = r.ports || [];
   setText('port-count', String(ports.length).padStart(2, '0'));
   const resolved = ports[0]?.resolved_hosts ?? 0;
-  setText('port-copy', demoMode ? 'These are example port results. No Google ports were checked.' : `${ports.length} ports were selected across ${resolved} resolved host${resolved === 1 ? '' : 's'}. Here is where a service responded.`);
+  setText('port-copy', demoMode ? 'These are example port results. No Google ports were checked.' : `${ports.length} ports were selected across ${resolved} resolved host${resolved === 1 ? '' : 's'}. ${r.unconfirmed_web || 0} web checks got no response within the time limit. Those checks remain unconfirmed.`);
   const portList = $('port-list');
   portList.replaceChildren();
   for (const port of ports) {

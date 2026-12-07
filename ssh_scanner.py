@@ -45,6 +45,8 @@ from datetime import datetime, timezone
 # ═══════════════════════════════════════════════════════════════════════════════
 
 SCAN_TIMEOUT  = int(os.getenv("SCAN_TIMEOUT",  "10"))
+SSH_CONNECT_TIMEOUT = int(os.getenv("SSH_CONNECT_TIMEOUT", str(SCAN_TIMEOUT)))
+SSH_PRIORITY_HOSTS = set(filter(None, os.getenv("SSH_PRIORITY_HOSTS", "").split(",")))
 DEBUG         = os.getenv("DEBUG", "0") == "1"
 
 # Known SSH ports (same list as scan.sh) — used for port range documentation
@@ -97,23 +99,23 @@ def contains_any(text, patterns):
 # Step 1 — Port pre-check via TCP connect
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def check_port_tcp(host, port):
+def check_port_tcp(host, port, timeout=None):
     """
     Use a direct TCP connect to check if a port is open or closed/filtered.
-    Returns: 'open' | 'filtered'
+    Returns: 'open' | 'closed' | 'timeout' | 'filtered'
     Pure Python — no nmap dependency required.
     """
     import socket
     try:
-        with socket.create_connection((host, port), timeout=SCAN_TIMEOUT):
+        with socket.create_connection((host, port), timeout=timeout or SSH_CONNECT_TIMEOUT):
             debug(f"TCP connect {host}:{port} → open")
             return "open"
     except socket.timeout:
-        debug(f"TCP connect {host}:{port} → filtered (timeout)")
-        return "filtered"
+        debug(f"TCP connect {host}:{port} → timeout")
+        return "timeout"
     except ConnectionRefusedError:
-        debug(f"TCP connect {host}:{port} → filtered (refused)")
-        return "filtered"
+        debug(f"TCP connect {host}:{port} → closed (refused)")
+        return "closed"
     except OSError as e:
         debug(f"TCP connect {host}:{port} → filtered ({e})")
         return "filtered"
@@ -561,6 +563,8 @@ def make_filtered_entry(host, port, reason="filtered"):
     """
     if reason == "filtered":
         timeline = "SSH port filtered — check firewall/CDN"
+    elif reason == "timeout":
+        timeline = "SSH port did not respond within the connection time limit"
     elif reason == "closed":
         timeline = "SSH port closed"
     else:
@@ -614,11 +618,16 @@ def scan_host(host, port, skip_nmap=False):
     """
     # ── A: Port pre-check ──
     port_state = "open" if skip_nmap else check_port_tcp(host, port)
+    if port_state == "timeout" and host in SSH_PRIORITY_HOSTS and SSH_CONNECT_TIMEOUT < SCAN_TIMEOUT:
+        port_state = check_port_tcp(host, port, SCAN_TIMEOUT)
     debug(f"Port state for {host}:{port} → {port_state}")
 
     if port_state == "closed":
         debug(f"Port {port} closed on {host} — skipping")
         return make_filtered_entry(host, port, "closed")
+
+    if port_state == "timeout":
+        return make_filtered_entry(host, port, "timeout")
 
     if port_state == "filtered":
         print(f"  ⚠  SSH filtered: {host}:{port} — trying alternatives...", file=sys.stderr)
@@ -641,7 +650,7 @@ def scan_host(host, port, skip_nmap=False):
     raw = run_ssh_audit(host, port)
 
     # ── C: Fallback to parent domain ──
-    if raw is None:
+    if raw is None and os.environ.get("PUBLIC_ONLY") != "1":
         parts = host.split(".", 1)
         if len(parts) == 2 and "." in parts[1]:
             parent = parts[1]
@@ -651,7 +660,7 @@ def scan_host(host, port, skip_nmap=False):
 
     # ── D: Fallback to resolved IP ──
     fallback_ip = None
-    if raw is None:
+    if raw is None and os.environ.get("PUBLIC_ONLY") != "1":
         fallback_ip = dig_a(host)
         if fallback_ip:
             debug(f"ssh-audit failed on {host} — retrying on resolved IP {fallback_ip}")

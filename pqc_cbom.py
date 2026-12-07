@@ -511,7 +511,7 @@ def generate_ssh_cbom_entry(record):
     timestamp = record.get("scan_timestamp") or datetime.now(timezone.utc).isoformat()
 
     # For filtered/closed SSH — return minimal entry
-    if probe_status in ("filtered", "closed", "no_ssh_banner"):
+    if probe_status in ("filtered", "closed", "timeout", "no_ssh_banner"):
         migration_info = record.get("pqc_migration", {})
         return {
             "_host": host,
@@ -650,7 +650,7 @@ def generate_cbom_entry(record):
         record.get("ssh_banner") or record.get("ssh_version") or
         (isinstance(record.get("key_exchange"), dict) and record.get("key_exchange", {}).get("algorithms")) or
         (record.get("port") in ssh_ports and record.get("tls_enabled") in (False, None)
-         and record.get("probe_status") in ("filtered", "closed", "no_ssh_banner"))
+         and record.get("probe_status") in ("filtered", "closed", "timeout", "no_ssh_banner"))
     )
     if is_ssh:
         return generate_ssh_cbom_entry(record)
